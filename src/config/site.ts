@@ -5,8 +5,9 @@
  */
 const env = import.meta.env;
 
-/** Production origin plus base path, without a trailing slash. Empty outside production builds. */
-const url = ((env.VITE_SITE_URL as string | undefined) ?? "").replace(/\/+$/, "");
+/** The production address. A host that serves the site elsewhere (e.g. a GitHub Pages preview) sets VITE_SITE_URL. */
+export const PRODUCTION_URL = "https://namtap.com";
+const url = ((env.VITE_SITE_URL as string | undefined) || PRODUCTION_URL).replace(/\/+$/, "");
 
 export const site = {
   legalName: "Namtap Consultancy Inc.",
@@ -23,8 +24,8 @@ export const site = {
   logoOnDark: "brand/namtap-logo-dark.webp",
   ogImage: "og-image.jpg",
   /** Verified contact details. Empty = not shown. */
-  email: "",
-  phone: "",
+  email: "namtapconsultancyinc@gmail.com",
+  phone: "+1 (905) 325-6696",
   address: { street: "", locality: "", region: "", postalCode: "", country: "Canada", countryCode: "CA" },
   /** Regions the company has confirmed it serves. */
   serviceAreas: ["Canada"],
@@ -35,8 +36,8 @@ export const site = {
     bing: (env.VITE_BING_SITE_VERIFICATION as string | undefined) ?? "",
   },
   analytics: { ga4MeasurementId: (env.VITE_GA_MEASUREMENT_ID as string | undefined) ?? "" },
-  /** Pages are indexable only in a build that knows its production address. */
-  allowIndexing: url !== "" && env.VITE_ALLOW_INDEXING !== "false",
+  /** Non-production builds set VITE_ALLOW_INDEXING=false so they stay out of search results. */
+  allowIndexing: env.VITE_ALLOW_INDEXING !== "false",
   /** Lead endpoint (Lovable Cloud function). */
   leadEndpoint: `${env.VITE_SUPABASE_URL}/functions/v1/submit-lead`,
   publishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
