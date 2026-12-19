@@ -4,18 +4,22 @@ import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 
-// Repo name for GitHub Pages — change here + in the router basepath if you rename the repo.
+// Keep the repository subpath for GitHub Pages builds, not the live dev preview.
 const REPO_BASE = "/namtap-digital-partners/";
 
-export default defineConfig({
-  base: REPO_BASE,
-  plugins: [
-    TanStackRouterVite({ target: "react", autoCodeSplitting: true }),
-    react(),
-    tailwindcss(),
-    tsconfigPaths(),
-  ],
-  define: {
-    __BASE_PATH__: JSON.stringify(REPO_BASE),
-  },
+export default defineConfig(({ command }) => {
+  const base = command === "build" ? REPO_BASE : "/";
+
+  return {
+    base,
+    plugins: [
+      TanStackRouterVite({ target: "react", autoCodeSplitting: true }),
+      react(),
+      tailwindcss(),
+      tsconfigPaths(),
+    ],
+    define: {
+      __BASE_PATH__: JSON.stringify(base),
+    },
+  };
 });
