@@ -1,0 +1,108 @@
+import type { Solution } from "./types";
+
+const U = "2026-12-19";
+
+export const solutions: Solution[] = [
+  {
+    slug: "startups",
+    name: "Startups",
+    seoTitle: "Software Development for Startups: MVPs & SaaS | Namtap",
+    description: "Technology partner for startups: MVP development, SaaS platforms, product architecture and technical consulting that scale with your first customers.",
+    h1: "Technology Solutions for Startups",
+    summary: "MVPs, SaaS platforms and technical guidance for founders.",
+    intro: "A startup needs a reliable first product quickly, built on foundations that will not have to be thrown away when customers arrive. Namtap works with founders as an engineering partner, from shaping the first release to supporting the product as it grows.",
+    priorities: [
+      { title: "MVP development", text: "A focused first release that tests the core idea with real users, scoped tightly to protect runway." },
+      { title: "SaaS platforms", text: "Sign-up, subscriptions, customer data separation and administration built in from the start." },
+      { title: "Product architecture", text: "A data model and structure that can absorb new features without a rewrite." },
+      { title: "Rapid prototyping", text: "Clickable prototypes to validate flows with users and investors before committing development budget." },
+      { title: "Technical consulting", text: "A senior technical voice for founders without a CTO: stack choices, estimates and vendor reviews." },
+    ],
+    gettingStarted: ["Share the idea and who it is for", "We help separate must-have features from later ones", "You receive a fixed-price proposal for the first release"],
+    engagement: "Most startups begin with a fixed-price MVP and continue on a monthly retainer or dedicated developer arrangement.",
+    faqs: [
+      { q: "Do you take equity instead of payment?", a: "No. Namtap works on a fee basis so that advice stays independent." },
+      { q: "Can you work with our existing developer or prototype?", a: "Yes. We can review what exists, continue from it where it is sound and tell you plainly where it is not." },
+    ],
+    relatedServices: ["web-application-development", "software-architecture-consulting", "cloud-consulting", "dedicated-development-teams"],
+    updated: U,
+  },
+  {
+    slug: "small-businesses",
+    name: "Small Businesses",
+    seoTitle: "IT Consulting & Technology Solutions for Small Businesses | Namtap",
+    description: "Affordable IT consulting for small businesses: websites, ecommerce, automation, simple custom applications, integrations and reporting.",
+    h1: "IT Consulting & Technology for Small Businesses",
+    summary: "Practical, affordable technology: websites, automation, simple applications and reporting.",
+    intro: "Small businesses rarely need large systems. They need a professional online presence, fewer manual tasks and clear numbers. Namtap gives owner-operators access to senior technical advice and delivery without the overhead of an IT department, and without a minimum project size.",
+    priorities: [
+      { title: "Digital foundations", text: "A fast, credible website with an enquiry form that actually reaches you, business email and a correct search presence." },
+      { title: "Websites and ecommerce", text: "Corporate sites and online stores from $1,500, built to be found and to convert." },
+      { title: "Operational automation", text: "Removing the daily copy-and-paste between your tools." },
+      { title: "Simple custom applications", text: "A small purpose-built tool to replace the spreadsheet your business runs on." },
+      { title: "Integrations", text: "Connecting accounting, point-of-sale, booking and email tools." },
+      { title: "Business reporting", text: "A dashboard that shows sales, costs and trends without manual work." },
+    ],
+    gettingStarted: ["Book a free consultation", "Describe what takes the most time or causes the most errors", "Receive a plain-language recommendation and quote"],
+    engagement: "Small fixed-price projects or hourly consulting from $85 per hour. No retainer is required.",
+    faqs: [
+      { q: "Is my project too small?", a: "No. Many engagements start with a single website, integration or automation. There is no minimum budget to have a conversation." },
+      { q: "I am not technical. Will I understand the proposal?", a: "Yes. Proposals describe what you will be able to do, what it costs and how long it takes, in plain language." },
+    ],
+    relatedServices: ["it-consulting", "website-development", "business-process-automation", "technical-seo"],
+    updated: U,
+  },
+  {
+    slug: "mid-market",
+    name: "Mid-Market Companies",
+    seoTitle: "Custom Business Software & Integration for Mid-Market Companies | Namtap",
+    description: "Technology solutions for mid-market companies: custom business management software, ERP and CRM integration, modernization and multi-location reporting.",
+    h1: "Technology Solutions for Mid-Market Companies",
+    summary: "Custom business software, ERP and CRM integration and multi-location reporting.",
+    intro: "Mid-sized companies have usually outgrown their first systems but cannot justify, or do not want, a large enterprise suite. The answer is typically a combination: keep what works, integrate it properly and build custom software only where the business is genuinely different.",
+    priorities: [
+      { title: "Custom business management software", text: "Applications built around your operations, with roles for staff, managers and head office." },
+      { title: "ERP and CRM integration", text: "One set of customer, product and financial data across systems." },
+      { title: "Application modernization", text: "Bringing ageing internal tools onto supported technology." },
+      { title: "Multi-location management", text: "Consistent processes and consolidated visibility across sites." },
+      { title: "Data analytics", text: "A trusted reporting data set and dashboards for decision-makers." },
+      { title: "Complex workflows", text: "Approvals, exceptions and hand-offs handled by software instead of email." },
+    ],
+    gettingStarted: ["Discovery workshop with operations, finance and IT", "Assessment and roadmap", "Phased delivery, starting with the highest-value item"],
+    engagement: "A fixed-price assessment followed by phased projects, often with a monthly support plan afterwards.",
+    faqs: [
+      { q: "Can you work alongside our internal IT team?", a: "Yes. We regularly complement an internal team, either delivering a defined project or adding developers to it." },
+    ],
+    relatedServices: ["custom-software-development", "system-integration", "application-modernization", "database-development"],
+    updated: U,
+  },
+  {
+    slug: "enterprise",
+    name: "Enterprise",
+    seoTitle: "Enterprise Software Development & IT Consulting Services | Namtap",
+    description: "Enterprise IT consulting and software development: architecture, legacy modernization, large-scale integration, cloud and engineering augmentation.",
+    h1: "Enterprise Software Development & Consulting",
+    summary: "Architecture, modernization, integration and engineering capacity for large organizations.",
+    intro: "Enterprise work is defined less by technology than by constraints: existing systems that cannot stop, governance and security requirements, multiple stakeholders and long maintenance horizons. Namtap contributes focused engineering and architecture capacity within those constraints.",
+    priorities: [
+      { title: "Software architecture", text: "Design and independent review for systems that must last." },
+      { title: "Enterprise development", text: "Internal applications and services built to your standards, in your repositories." },
+      { title: "Legacy system modernization", text: "Incremental replacement with the old and new running in parallel." },
+      { title: "Large-scale integrations", text: "Reliable, monitored data exchange between core platforms." },
+      { title: "Cloud solutions", text: "Migration planning, environments and deployment automation." },
+      { title: "Development governance", text: "Code review, automated testing and documented releases." },
+      { title: "Engineering augmentation", text: "Experienced .NET, Angular and React developers embedded in your teams." },
+      { title: "Long-term maintenance", text: "Continuing support for the systems we deliver." },
+    ],
+    gettingStarted: ["Introductory call with the sponsoring team", "Mutual confidentiality agreement where required", "Scoped statement of work or dedicated-team proposal"],
+    engagement: "Time-and-materials, dedicated developers or statement-of-work projects. Namtap can work within your procurement and security onboarding processes; specific certifications or insurance requirements should be raised early so we can confirm what we can meet.",
+    faqs: [
+      { q: "Is Namtap large enough for enterprise work?", a: "Namtap is a specialist consultancy, not a large outsourcing firm. We are a good fit for well-defined projects, architecture and review work, and augmenting teams with experienced developers, rather than for programmes requiring hundreds of staff." },
+      { q: "Do you hold security or compliance certifications?", a: "Namtap follows secure engineering practices but does not currently claim formal certifications such as SOC 2 or ISO 27001. If your procurement process requires one, tell us at the outset." },
+    ],
+    relatedServices: ["software-architecture-consulting", "application-modernization", "system-integration", "dedicated-development-teams", "cloud-consulting"],
+    updated: U,
+  },
+];
+
+export const getSolution = (slug: string) => solutions.find((s) => s.slug === slug);

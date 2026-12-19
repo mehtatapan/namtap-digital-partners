@@ -1,32 +1,45 @@
 import { QueryClient } from "@tanstack/react-query";
-import {
-  Outlet,
-  Link,
-  createRootRouteWithContext,
-  useRouter,
-  HeadContent,
-} from "@tanstack/react-router";
-
+import { Outlet, createRootRouteWithContext, useRouter, HeadContent } from "@tanstack/react-router";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
+import { ConsentBanner } from "@/components/site/ConsentBanner";
+import { AppLink } from "@/components/site/AppLink";
+import { buildHeadTags, headFor } from "@/lib/seo";
+
+const button = "inline-flex min-h-11 items-center justify-center rounded-md px-5 text-sm font-semibold";
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      {/* In the browser the router owns the <head>; in the pre-rendered HTML the build script writes it. */}
+      {typeof document !== "undefined" && <HeadContent />}
+      <div className="flex min-h-screen flex-col">
+        <Header />
+        <main id="main" className="flex-1">{children}</main>
+        <Footer />
+      </div>
+      <ConsentBanner />
+    </>
+  );
+}
 
 function NotFoundComponent() {
+  const title = buildHeadTags("/404/")[0];
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
+    <div className="container-x py-24 text-center">
+      {typeof document !== "undefined" && (
+        <>
+          <title>{title.t === "title" ? title.text : ""}</title>
+          <meta name="robots" content="noindex, follow" />
+        </>
+      )}
+      <p className="text-sm font-semibold uppercase tracking-wider text-primary">Error 404</p>
+      <h1 className="mt-3 text-4xl font-bold md:text-5xl">Page not found</h1>
+      <p className="mx-auto mt-4 max-w-xl text-muted-foreground">The page you are looking for does not exist or has moved. These links may help:</p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <AppLink href="/" className={`${button} bg-foreground text-background`}>Home</AppLink>
+        <AppLink href="/services/" className={`${button} border border-border`}>Services</AppLink>
+        <AppLink href="/contact/" className={`${button} border border-border`}>Contact</AppLink>
       </div>
     </div>
   );
@@ -35,67 +48,21 @@ function NotFoundComponent() {
 function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
   console.error(error);
   const router = useRouter();
-
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
-        </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong. You can try again or head back home.
-        </p>
-        <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <button
-            onClick={() => {
-              router.invalidate();
-              reset();
-            }}
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Try again
-          </button>
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-          >
-            Go home
-          </Link>
-        </div>
+    <div className="container-x py-24 text-center">
+      <h1 className="text-2xl font-bold">This page didn't load</h1>
+      <p className="mt-2 text-muted-foreground">Something went wrong. You can try again or head back home.</p>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <button onClick={() => { router.invalidate(); reset(); }} className={`${button} bg-foreground text-background`}>Try again</button>
+        <AppLink href="/" className={`${button} border border-border`}>Home</AppLink>
       </div>
     </div>
   );
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Namtap Consultancy Inc. — Modern IT Solutions for Growing Businesses" },
-      { name: "description", content: "IT consulting, software development, AI automation, SEO and digital transformation." },
-      { property: "og:title", content: "Namtap Consultancy Inc." },
-      { property: "og:description", content: "Modern IT solutions, software development, AI & automation." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  component: RootComponent,
-  notFoundComponent: NotFoundComponent,
+  head: () => headFor("/"),
+  component: () => <Shell><Outlet /></Shell>,
+  notFoundComponent: () => <NotFoundComponent />,
   errorComponent: ErrorComponent,
 });
-
-function RootComponent() {
-  return (
-    <>
-      <HeadContent />
-      <div className="flex min-h-screen flex-col">
-        <Header />
-        <main className="flex-1">
-          <Outlet />
-        </main>
-        <Footer />
-      </div>
-    </>
-  );
-}

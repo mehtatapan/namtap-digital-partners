@@ -4,22 +4,17 @@ import tailwindcss from "@tailwindcss/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 
-// Keep the repository subpath for GitHub Pages builds, not the live dev preview.
-const REPO_BASE = "/namtap-digital-partners/";
+// The site is served from the domain root by default. A host that serves it from a
+// sub-folder (GitHub project pages) sets BASE_PATH, e.g. "/namtap-digital-partners/".
+const normalise = (value: string) => `/${value.replace(/^\/+|\/+$/g, "")}/`.replace("//", "/");
 
-export default defineConfig(({ command }) => {
-  const base = command === "build" ? REPO_BASE : "/";
-
-  return {
-    base,
-    plugins: [
-      TanStackRouterVite({ target: "react", autoCodeSplitting: true }),
-      react(),
-      tailwindcss(),
-      tsconfigPaths(),
-    ],
-    define: {
-      __BASE_PATH__: JSON.stringify(base),
-    },
-  };
-});
+export default defineConfig(({ isSsrBuild }) => ({
+  base: normalise(process.env.BASE_PATH || "/"),
+  plugins: [
+    // The build-time renderer needs every route in one bundle; the browser build splits per route.
+    TanStackRouterVite({ target: "react", autoCodeSplitting: !isSsrBuild }),
+    react(),
+    tailwindcss(),
+    tsconfigPaths(),
+  ],
+}));

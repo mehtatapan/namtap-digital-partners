@@ -1,25 +1,27 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
+import { createRouter, type RouterHistory } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
-const queryClient = new QueryClient();
+/** Deployment base path without a trailing slash ("" at the domain root). */
+const basepath = import.meta.env.BASE_URL.replace(/\/+$/, "");
 
-declare const __BASE_PATH__: string;
-const basepath =
-  typeof __BASE_PATH__ !== "undefined" ? __BASE_PATH__.replace(/\/$/, "") : "";
-
-export const router = createRouter({
-  routeTree,
-  basepath: basepath || undefined,
-  context: { queryClient },
-  scrollRestoration: true,
-  defaultPreloadStaleTime: 0,
-});
+export function createAppRouter(history?: RouterHistory) {
+  const queryClient = new QueryClient();
+  const router = createRouter({
+    routeTree,
+    history,
+    basepath: basepath || undefined,
+    context: { queryClient },
+    // Every page lives at a trailing-slash address so static hosts serve it without a redirect.
+    trailingSlash: "always",
+    scrollRestoration: true,
+    defaultPreloadStaleTime: 0,
+  });
+  return { router, queryClient };
+}
 
 declare module "@tanstack/react-router" {
   interface Register {
-    router: typeof router;
+    router: ReturnType<typeof createAppRouter>["router"];
   }
 }
-
-export { queryClient };

@@ -1,55 +1,25 @@
-import { AnimatePresence, motion } from "framer-motion";
 import { Plus } from "lucide-react";
-import { useState } from "react";
-import { Reveal } from "./Reveal";
+import type { Faq } from "@/content/types";
 
-const faqs = [
-  { q: "How quickly can you start a project?", a: "Most engagements kick off within 1–2 weeks of our initial consultation, depending on scope and team availability." },
-  { q: "Do you work with small businesses?", a: "Absolutely. We tailor solutions to startups, SMBs and enterprise clients alike." },
-  { q: "What is your typical pricing model?", a: "Fixed-scope projects, retainers, or hourly consulting starting at $85/hr — whichever fits your needs best." },
-  { q: "Will I own the code and assets?", a: "Yes. Everything we build for you is yours, hosted in your accounts with full ownership." },
-  { q: "Do you provide ongoing support?", a: "Yes — we offer flexible monthly maintenance and SLA-backed support plans." },
-];
-
-export function FAQ() {
-  const [open, setOpen] = useState<number | null>(0);
+/**
+ * Questions and answers. Uses native <details>, so every answer is present in the page
+ * HTML (readable by search and answer engines) and works with keyboard and screen readers.
+ */
+export function FAQ({ faqs, title = "Frequently asked questions", id = "faq" }: { faqs: Faq[]; title?: string; id?: string }) {
+  if (!faqs.length) return null;
   return (
-    <section className="container-x py-24">
-      <Reveal className="max-w-2xl">
-        <p className="text-sm font-semibold uppercase tracking-wider text-accent">FAQ</p>
-        <h2 className="mt-2 text-3xl md:text-5xl font-bold">Questions, answered.</h2>
-      </Reveal>
-      <div className="mt-12 mx-auto max-w-3xl divide-y divide-border rounded-2xl border border-border bg-card shadow-card">
-        {faqs.map((f, i) => {
-          const isOpen = open === i;
-          return (
-            <div key={f.q}>
-              <button
-                onClick={() => setOpen(isOpen ? null : i)}
-                className="w-full flex items-center justify-between gap-6 p-6 text-left transition-colors hover:bg-subtle"
-                aria-expanded={isOpen}
-              >
-                <span className="font-semibold">{f.q}</span>
-                <motion.span animate={{ rotate: isOpen ? 45 : 0 }} transition={{ duration: 0.25 }}>
-                  <Plus className="h-5 w-5 text-accent" />
-                </motion.span>
-              </button>
-              <AnimatePresence initial={false}>
-                {isOpen && (
-                  <motion.div
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: "auto", opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                    className="overflow-hidden"
-                  >
-                    <p className="px-6 pb-6 text-sm text-muted-foreground leading-relaxed">{f.a}</p>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          );
-        })}
+    <section className="container-x py-16 md:py-20" aria-labelledby={`${id}-heading`}>
+      <h2 id={`${id}-heading`} className="max-w-2xl text-2xl font-bold md:text-4xl">{title}</h2>
+      <div className="mt-8 max-w-3xl divide-y divide-border rounded-2xl border border-border bg-card shadow-card">
+        {faqs.map((f, i) => (
+          <details key={f.q} className="group" open={i === 0}>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-6 p-5 font-semibold transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring md:p-6 [&::-webkit-details-marker]:hidden">
+              <h3 className="font-sans text-base font-semibold tracking-normal">{f.q}</h3>
+              <Plus className="h-5 w-5 flex-shrink-0 text-primary transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+            </summary>
+            <p className="px-5 pb-5 text-sm leading-relaxed text-muted-foreground md:px-6 md:pb-6">{f.a}</p>
+          </details>
+        ))}
       </div>
     </section>
   );
