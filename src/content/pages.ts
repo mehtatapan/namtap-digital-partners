@@ -70,8 +70,6 @@ const staticPages: Page[] = [
   { path: "/terms-of-use/", name: "Terms of Use", kind: "legal", parent: "/", updated: U, index: true,
     title: "Terms of Use | Namtap Consultancy Inc.",
     description: "The terms that apply to the use of the Namtap Consultancy Inc. website and its content." },
-  { path: "/admin/", name: "Staff", kind: "private", updated: U, index: false,
-    title: "Staff sign-in | Namtap", description: "Staff area." },
 ];
 
 export const pages: Page[] = [

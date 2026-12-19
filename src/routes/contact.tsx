@@ -1,130 +1,173 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { Mail, Phone, MapPin, Clock, Send, Linkedin, Twitter, Github } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { CheckCircle2, Mail, MapPin, Phone, Send } from "lucide-react";
+import { PageHero } from "@/components/site/PageHero";
+import { AppLink } from "@/components/site/AppLink";
+import { site } from "@/config/site";
+import { headFor } from "@/lib/seo";
+import { track } from "@/lib/analytics";
+import { getAttribution } from "@/lib/attribution";
+import { budgetOptions, companySizes, contactMethods, engagementOptions, leadSchema, requestTypes, serviceOptions, timelineOptions } from "@/lib/lead";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Contact — Namtap Consultancy Inc." },
-      { name: "description", content: "Book a free consultation. Let's build something great together." },
-      { property: "og:title", content: "Contact Namtap" },
-      { property: "og:description", content: "Get in touch for a free consultation." },
-    ],
-  }),
+  validateSearch: (s: Record<string, unknown>): { type?: string } => (typeof s.type === "string" ? { type: s.type } : {}),
+  head: () => headFor("/contact/"),
   component: ContactPage,
 });
 
+const inputClass = "block w-full min-h-11 rounded-lg border border-input bg-background px-3 py-2 text-base text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40 aria-[invalid=true]:border-destructive";
+
+function Field({ id, label, error, optional, children }: { id: string; label: string; error?: string; optional?: boolean; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-semibold">
+        {label} {optional && <span className="font-normal text-muted-foreground">(optional)</span>}
+      </label>
+      {children}
+      {error && <p id={`${id}-error`} className="mt-1 text-sm text-destructive">{error}</p>}
+    </div>
+  );
+}
+
+type Status = "idle" | "sending" | "sent" | "error";
+
 function ContactPage() {
-  const [submitted, setSubmitted] = useState(false);
+  const { type } = Route.useSearch();
+  const initialType = requestTypes.some((r) => r.value === type) ? type! : "consultation";
+  const [status, setStatus] = useState<Status>("idle");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState("");
+  const startedAt = useRef(0);
+  const statusRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { startedAt.current = Date.now(); }, []);
+  useEffect(() => { if (status === "sent" || status === "error") statusRef.current?.focus(); }, [status]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const values = Object.fromEntries(data) as Record<string, string>;
+    const parsed = leadSchema.safeParse({ ...values, consent: data.get("consent") === "on" });
+    if (!parsed.success) {
+      const next: Record<string, string> = {};
+      for (const issue of parsed.error.issues) next[String(issue.path[0])] ??= issue.message;
+      setErrors(next);
+      const first = Object.keys(next)[0];
+      (e.currentTarget.elements.namedItem(first) as HTMLElement | null)?.focus();
+      return;
+    }
+    setErrors({});
+    setServerError("");
+    setStatus("sending");
+    try {
+      const res = await fetch(site.leadEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: site.publishableKey },
+        body: JSON.stringify({ ...parsed.data, website: values.website ?? "", elapsedMs: Date.now() - startedAt.current, attribution: getAttribution() }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body.ok !== true) throw new Error(body.error || "Request failed");
+      setStatus("sent");
+      // Fires only after the enquiry has been saved. No personal details are sent.
+      track("generate_lead", { request_type: parsed.data.requestType, service: parsed.data.service });
+    } catch {
+      setStatus("error");
+      setServerError(`Your message could not be sent. Please try again${site.email ? `, or email us at ${site.email}` : ""}.`);
+    }
+  }
+
+  const err = (name: string) => ({ "aria-invalid": Boolean(errors[name]), "aria-describedby": errors[name] ? `${name}-error` : undefined });
+  const a = site.address;
+
   return (
     <>
-      <section className="relative overflow-hidden bg-hero-animated text-white">
-        <div className="container-x py-24 md:py-32 text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-accent">Contact</p>
-          <h1 className="mt-3 text-4xl md:text-6xl font-bold">Let's build what's next</h1>
-          <p className="mt-5 max-w-2xl mx-auto text-white/80 text-lg">
-            Tell us about your project and we'll get back within one business day.
-          </p>
-        </div>
-      </section>
-
-      <section className="container-x py-20 grid lg:grid-cols-5 gap-10">
-        <div className="lg:col-span-3 rounded-3xl border border-border bg-card p-8 md:p-10 shadow-elegant">
-          {submitted ? (
-            <div className="text-center py-12">
-              <div className="mx-auto h-14 w-14 grid place-items-center rounded-full bg-hero text-white">
-                <Send className="h-6 w-6" />
-              </div>
-              <h2 className="mt-4 text-2xl font-bold">Thanks — message received.</h2>
-              <p className="mt-2 text-muted-foreground">We'll be in touch within one business day.</p>
+      <PageHero path="/contact/" eyebrow="Contact" title="Talk to Namtap about your project"
+        intro="Book a free consultation, request a proposal or ask a question. Tell us what you are trying to achieve and we will reply with a clear next step." />
+      <section className="container-x grid gap-10 py-12 md:py-16 lg:grid-cols-3">
+        <div className="rounded-3xl border border-border bg-card p-6 shadow-elegant md:p-10 lg:col-span-2">
+          {status === "sent" ? (
+            <div ref={statusRef} tabIndex={-1} role="status" className="py-10 text-center focus:outline-none">
+              <CheckCircle2 className="mx-auto h-14 w-14 text-primary" aria-hidden="true" />
+              <h2 className="mt-4 text-2xl font-bold">Thank you. Your enquiry has been received.</h2>
+              <p className="mt-2 text-muted-foreground">We have saved your details and will reply using your preferred contact method.</p>
             </div>
           ) : (
-            <form
-              onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}
-              className="space-y-5"
-            >
-              <h2 className="text-2xl font-bold">Book a free consultation</h2>
-              <div className="grid sm:grid-cols-2 gap-5">
-                <Field label="Full name"><input required maxLength={100} className="input" placeholder="Your name" /></Field>
-                <Field label="Email"><input required type="email" maxLength={255} className="input" placeholder="you@company.com" /></Field>
-                <Field label="Phone"><input type="tel" maxLength={30} className="input" placeholder="+1 (555) 000-0000" /></Field>
-                <Field label="Company"><input maxLength={100} className="input" placeholder="Company name" /></Field>
-                <Field label="Service of interest">
-                  <select className="input" required>
-                    <option value="">Select a service</option>
-                    <option>Website Development</option>
-                    <option>SEO & Google Presence</option>
-                    <option>AI & Automation</option>
-                    <option>Software Development</option>
-                    <option>Maintenance & Support</option>
-                  </select>
+            <form onSubmit={onSubmit} noValidate className="space-y-6">
+              <h2 className="text-2xl font-bold">Send an enquiry</h2>
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold">How can we help?</legend>
+                <div className="flex flex-wrap gap-3">
+                  {requestTypes.map((r) => (
+                    <label key={r.value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-input px-4 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-secondary">
+                      <input type="radio" name="requestType" value={r.value} defaultChecked={r.value === initialType} className="accent-[var(--primary)]" />
+                      {r.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field id="fullName" label="Full name" error={errors.fullName}><input id="fullName" name="fullName" autoComplete="name" maxLength={100} className={inputClass} {...err("fullName")} /></Field>
+                <Field id="email" label="Business email" error={errors.email}><input id="email" name="email" type="email" autoComplete="email" maxLength={255} className={inputClass} {...err("email")} /></Field>
+                <Field id="phone" label="Phone" optional error={errors.phone}><input id="phone" name="phone" type="tel" autoComplete="tel" maxLength={30} className={inputClass} {...err("phone")} /></Field>
+                <Field id="company" label="Company name" optional error={errors.company}><input id="company" name="company" autoComplete="organization" maxLength={120} className={inputClass} /></Field>
+                <Field id="companySize" label="Company size" optional>
+                  <select id="companySize" name="companySize" className={inputClass} defaultValue=""><option value="">Select</option>{companySizes.map((o) => (<option key={o}>{o}</option>))}</select>
                 </Field>
-                <Field label="Project budget">
-                  <select className="input" required>
-                    <option value="">Select a range</option>
-                    <option>$1,500 – $3,000</option>
-                    <option>$3,000 – $10,000</option>
-                    <option>$10,000+</option>
-                  </select>
+                <Field id="country" label="Country" error={errors.country}><input id="country" name="country" autoComplete="country-name" defaultValue="Canada" maxLength={60} className={inputClass} {...err("country")} /></Field>
+                <Field id="service" label="Service of interest" error={errors.service}>
+                  <select id="service" name="service" className={inputClass} defaultValue="" {...err("service")}><option value="">Select a service</option>{serviceOptions.map((o) => (<option key={o}>{o}</option>))}</select>
+                </Field>
+                <Field id="timeline" label="Project timeline" error={errors.timeline}>
+                  <select id="timeline" name="timeline" className={inputClass} defaultValue="" {...err("timeline")}><option value="">Select a timeline</option>{timelineOptions.map((o) => (<option key={o}>{o}</option>))}</select>
+                </Field>
+                <Field id="budget" label="Project budget" optional>
+                  <select id="budget" name="budget" className={inputClass} defaultValue="Not sure about budget">{budgetOptions.map((o) => (<option key={o}>{o}</option>))}</select>
+                </Field>
+                <Field id="engagementModel" label="Preferred engagement model" optional>
+                  <select id="engagementModel" name="engagementModel" className={inputClass} defaultValue="Not sure yet">{engagementOptions.map((o) => (<option key={o}>{o}</option>))}</select>
+                </Field>
+                <Field id="contactMethod" label="Preferred contact method">
+                  <select id="contactMethod" name="contactMethod" className={inputClass} defaultValue="Email">{contactMethods.map((o) => (<option key={o}>{o}</option>))}</select>
                 </Field>
               </div>
-              <Field label="Project details">
-                <textarea required rows={5} maxLength={1000} className="input" placeholder="Tell us about your goals, timeline and current setup..." />
+              <Field id="message" label="Project requirements" error={errors.message}>
+                <textarea id="message" name="message" rows={6} maxLength={3000} className={inputClass} placeholder="What are you trying to achieve? What systems do you use today?" {...err("message")} />
               </Field>
-              <button type="submit" className="inline-flex items-center gap-2 rounded-md bg-foreground text-background px-6 py-3 text-sm font-semibold hover:opacity-90 shadow-card">
-                Send message <Send className="h-4 w-4" />
+              {/* Spam trap: hidden from people, left empty by real visitors. */}
+              <div className="hidden" aria-hidden="true"><label>Website<input name="website" tabIndex={-1} autoComplete="off" /></label></div>
+              <div>
+                <label className="flex items-start gap-3 text-sm">
+                  <input type="checkbox" name="consent" className="mt-1 h-4 w-4 accent-[var(--primary)]" {...err("consent")} />
+                  <span>I agree that Namtap may store these details to respond to my enquiry, as described in the <AppLink href="/privacy-policy/" className="font-medium text-primary underline">Privacy Policy</AppLink>. This does not subscribe me to marketing email.</span>
+                </label>
+                {errors.consent && <p id="consent-error" className="mt-1 text-sm text-destructive">{errors.consent}</p>}
+              </div>
+              {status === "error" && <div ref={statusRef} tabIndex={-1} role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-4 text-sm text-foreground focus:outline-none">{serverError}</div>}
+              <button type="submit" disabled={status === "sending"} className="inline-flex min-h-12 items-center gap-2 rounded-md bg-foreground px-6 text-sm font-semibold text-background shadow-card hover:opacity-90 disabled:opacity-60">
+                {status === "sending" ? "Sending…" : "Send enquiry"} <Send className="h-4 w-4" aria-hidden="true" />
               </button>
             </form>
           )}
         </div>
-
-        <aside className="lg:col-span-2 space-y-6">
-          <div className="rounded-2xl bg-hero text-white p-7 shadow-elegant">
-            <h3 className="text-lg font-semibold">Contact details</h3>
-            <ul className="mt-4 space-y-3 text-sm text-white/85">
-              <li className="flex items-center gap-3"><Mail className="h-4 w-4" /><span>hello@namtap.com</span></li>
-              <li className="flex items-center gap-3"><Phone className="h-4 w-4" /><span>+1 (555) 010-2024</span></li>
-              <li className="flex items-start gap-3"><MapPin className="h-4 w-4 mt-0.5" /><span>Toronto, ON, Canada</span></li>
-              <li className="flex items-start gap-3"><Clock className="h-4 w-4 mt-0.5" /><span>Mon – Fri · 9:00 AM – 6:00 PM EST</span></li>
+        <aside className="space-y-6">
+          <div className="rounded-2xl bg-hero p-7 text-white shadow-elegant">
+            <h2 className="text-lg font-semibold">Contact details</h2>
+            <ul className="mt-4 space-y-3 text-sm">
+              {site.email && <li><a href={`mailto:${site.email}`} onClick={() => track("email_click")} className="inline-flex min-h-9 items-center gap-3 break-all hover:underline"><Mail className="h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>{site.email}</span></a></li>}
+              {site.phone && <li><a href={`tel:${site.phone.replace(/[^+\d]/g, "")}`} onClick={() => track("phone_click")} className="inline-flex min-h-9 items-center gap-3 hover:underline"><Phone className="h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>{site.phone}</span></a></li>}
+              <li className="flex items-center gap-3"><MapPin className="h-4 w-4 flex-shrink-0" aria-hidden="true" /><span>{[a.locality, a.region, a.country].filter(Boolean).join(", ")}</span></li>
             </ul>
-            <div className="mt-5 flex gap-3">
-              <a href="#" aria-label="LinkedIn" className="grid h-9 w-9 place-items-center rounded-md glass hover:bg-white/20"><Linkedin className="h-4 w-4" /></a>
-              <a href="#" aria-label="Twitter" className="grid h-9 w-9 place-items-center rounded-md glass hover:bg-white/20"><Twitter className="h-4 w-4" /></a>
-              <a href="#" aria-label="GitHub" className="grid h-9 w-9 place-items-center rounded-md glass hover:bg-white/20"><Github className="h-4 w-4" /></a>
-            </div>
           </div>
-          <div className="overflow-hidden rounded-2xl border border-border shadow-card aspect-square bg-subtle">
-            <iframe
-              title="Map"
-              loading="lazy"
-              className="w-full h-full border-0"
-              src="https://maps.google.com/maps?q=Toronto%2C%20Canada&t=&z=11&ie=UTF8&iwloc=&output=embed"
-            />
+          <div className="rounded-2xl border border-border bg-card p-7 shadow-card">
+            <h2 className="text-lg font-semibold">What happens next</h2>
+            <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+              <li>We read your enquiry and reply using your preferred contact method.</li>
+              <li>A free first conversation to understand your goals and current systems.</li>
+              <li>A written recommendation, and a proposal if you want one.</li>
+            </ol>
+            <p className="mt-4 text-sm text-muted-foreground">No budget in mind yet? That is fine: choose "Not sure about budget".</p>
           </div>
         </aside>
       </section>
-
-      <style>{`
-        .input {
-          width: 100%;
-          border-radius: 0.5rem;
-          border: 1px solid var(--color-border);
-          background: var(--color-background);
-          padding: 0.65rem 0.85rem;
-          font-size: 0.9rem;
-          transition: box-shadow 0.15s, border-color 0.15s;
-        }
-        .input:focus { outline: none; border-color: var(--color-ring); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ring) 25%, transparent); }
-      `}</style>
     </>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">{label}</span>
-      {children}
-    </label>
   );
 }

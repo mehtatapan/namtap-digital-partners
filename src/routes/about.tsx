@@ -1,70 +1,78 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Target, Eye, Heart, Cpu } from "lucide-react";
+import { PageHero } from "@/components/site/PageHero";
 import { CTASection } from "@/components/site/CTA";
-import { Reveal } from "@/components/site/Reveal";
+import { CheckList, PillLinks, SectionHeading } from "@/components/site/Cards";
+import { AppLink } from "@/components/site/AppLink";
+import { technologies } from "@/content/technologies";
+import { site } from "@/config/site";
+import { headFor } from "@/lib/seo";
 
-export const Route = createFileRoute("/about")({
-  head: () => ({
-    meta: [
-      { title: "About — Namtap Consultancy Inc." },
-      { name: "description", content: "We are a modern IT consultancy committed to helping ambitious businesses grow through technology." },
-      { property: "og:title", content: "About Namtap Consultancy Inc." },
-      { property: "og:description", content: "Mission, vision and team behind Namtap." },
-    ],
-  }),
-  component: AboutPage,
-});
+export const Route = createFileRoute("/about")({ head: () => headFor("/about/"), component: AboutPage });
 
-const values = [
-  { icon: Target, title: "Mission", desc: "Empower growing businesses with reliable, modern technology that creates measurable impact." },
-  { icon: Eye, title: "Vision", desc: "A world where every ambitious company has an enterprise-grade digital backbone." },
-  { icon: Heart, title: "Core Values", desc: "Craft, transparency, partnership and continuous learning guide every engagement." },
-  { icon: Cpu, title: "Modern Stack", desc: "React, Node, Python, AWS, GCP, OpenAI and the best tools for the job." },
+const principles = [
+  { title: "Understand before building", text: "We start with how the business works and what is going wrong, not with a technology." },
+  { title: "Prefer the simple solution", text: "The simplest design that meets the requirement is cheaper to build, host and maintain." },
+  { title: "Make it maintainable", text: "Clear structure, version control, automated deployment and documentation, so another developer can pick it up." },
+  { title: "Security by default", text: "Server-side validation, least-privilege access and secrets kept out of code are standard, not extras." },
+  { title: "Honest communication", text: "Plain-language proposals, regular progress you can see, and early warning when something changes." },
+  { title: "Client ownership", text: "Your source code, your data and your hosting accounts remain yours." },
 ];
-
-const tech = ["React", "Next.js", "TypeScript", "Node.js", "Python", "PostgreSQL", "AWS", "GCP", "Docker", "OpenAI", "LangChain", "Tailwind"];
 
 function AboutPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-hero-animated text-white">
-        <div className="container-x py-24 md:py-32">
-          <div className="max-w-3xl">
-            <p className="text-sm font-semibold uppercase tracking-wider text-accent">About Namtap</p>
-            <h1 className="mt-3 text-4xl md:text-6xl font-bold">Engineers, strategists and partners in your growth.</h1>
-            <p className="mt-5 text-white/80 text-lg">
-              Namtap Consultancy is a modern technology firm helping startups, SMBs and enterprise teams build digital products that perform — beautifully designed, rigorously engineered, and obsessively measured.
-            </p>
+      <PageHero path="/about/" eyebrow="About Namtap" title={`About ${site.legalName}`}
+        intro="A Canadian IT consulting and software engineering company that works as a long-term technology partner for businesses of every size." />
+      <section className="container-x grid gap-12 py-14 md:py-20 lg:grid-cols-2">
+        <div>
+          <h2 className="text-2xl font-bold md:text-3xl">Who we are</h2>
+          <div className="mt-5 space-y-4 leading-relaxed text-muted-foreground">
+            <p>{site.description}</p>
+            <p>Namtap was founded on practical experience of running business operations as well as building software. That combination, including first-hand knowledge of retail, gas station and convenience store operations, shapes how we work: we look for the change that removes the most manual effort or risk, and build only what is needed to achieve it.</p>
+            <p>We serve clients across {site.serviceAreas.join(" and ")}, working remotely with founders, owner-operators, mid-sized companies and enterprise teams.</p>
+          </div>
+        </div>
+        <div>
+          <h2 className="text-2xl font-bold md:text-3xl">What we want to achieve</h2>
+          <div className="mt-5 space-y-4 leading-relaxed text-muted-foreground">
+            <p><strong className="text-foreground">Mission.</strong> To give every organization, regardless of size, access to dependable technology advice and well-engineered software.</p>
+            <p><strong className="text-foreground">Approach.</strong> Modernize in practical steps: keep what works, connect what is disconnected, automate what is repetitive, and build custom software where it creates a real advantage.</p>
+            <p><strong className="text-foreground">Partnership.</strong> We aim for long relationships built on delivered results, not on lock-in.</p>
           </div>
         </div>
       </section>
-
-      <section className="container-x py-20 grid gap-6 md:grid-cols-2">
-        {values.map((v, i) => (
-          <Reveal key={v.title} delay={i * 0.06}>
-            <div className="group card-hover h-full rounded-2xl border border-border bg-card p-8 shadow-card hover:shadow-elegant">
-              <div className="grid h-12 w-12 place-items-center rounded-xl bg-hero text-white shadow-elegant icon-pop">
-                <v.icon className="h-6 w-6" />
-              </div>
-              <h3 className="mt-5 text-xl font-semibold">{v.title}</h3>
-              <p className="mt-2 text-muted-foreground">{v.desc}</p>
-            </div>
-          </Reveal>
-        ))}
-      </section>
-
-      <section className="bg-subtle py-20">
-        <div className="container-x">
-          <h2 className="text-3xl md:text-4xl font-bold">Technologies we use</h2>
-          <p className="mt-2 text-muted-foreground">A modern stack for modern problems.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            {tech.map((t) => (
-              <span key={t} className="px-4 py-2 rounded-full bg-card border border-border text-sm font-medium shadow-card">{t}</span>
+      <section className="bg-subtle">
+        <div className="container-x py-14 md:py-20">
+          <SectionHeading title="Engineering principles" intro="The standards we hold ourselves to on every engagement." />
+          <ul className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {principles.map((p) => (
+              <li key={p.title} className="rounded-2xl border border-border bg-card p-6 shadow-card">
+                <h3 className="text-lg font-semibold">{p.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{p.text}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
-
+      <section className="container-x grid gap-12 py-14 md:py-20 lg:grid-cols-2">
+        <div>
+          <h2 className="text-2xl font-bold md:text-3xl">Technical expertise</h2>
+          <p className="mt-4 text-muted-foreground">Our core stack is C# and .NET with Angular and React front ends, SQL databases, REST APIs, Git and CI/CD pipelines.</p>
+          <div className="mt-6"><PillLinks links={technologies.map((t) => ({ href: `/technologies/${t.slug}/`, label: t.name }))} /></div>
+        </div>
+        <div>
+          <h2 className="text-2xl font-bold md:text-3xl">How we communicate</h2>
+          <div className="mt-5 text-muted-foreground">
+            <CheckList items={[
+              "A single point of contact for each engagement",
+              "Written scope, assumptions and price before work starts",
+              "Regular demonstrations of working software",
+              "Changes discussed and quoted before they are made",
+            ]} />
+          </div>
+          <p className="mt-6 text-muted-foreground">See our <AppLink href="/engagement-models/" className="font-medium text-primary underline">engagement models</AppLink> or browse <AppLink href="/services/" className="font-medium text-primary underline">all services</AppLink>.</p>
+        </div>
+      </section>
       <CTASection />
     </>
   );

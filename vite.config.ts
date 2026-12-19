@@ -9,7 +9,7 @@ import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 const normalise = (value: string) => `/${value.replace(/^\/+|\/+$/g, "")}/`.replace("//", "/");
 
 export default defineConfig(({ isSsrBuild }) => ({
-  base: normalise(process.env.BASE_PATH || "/"),
+  base: normalise(process.env.BASE_PATH?.trim() || "/"),
   plugins: [
     // The build-time renderer needs every route in one bundle; the browser build splits per route.
     TanStackRouterVite({ target: "react", autoCodeSplitting: !isSsrBuild }),

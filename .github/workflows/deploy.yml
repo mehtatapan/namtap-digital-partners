@@ -22,9 +22,20 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: pages
+        uses: actions/configure-pages@v5
       - run: bun install --frozen-lockfile
+      # The site address and sub-folder come from the Pages settings, so a custom domain
+      # (namtap.com) builds at the root and the github.io address builds under the repository name.
+      # Only the namtap.com build is allowed into search results.
       - run: bun run build
-      - uses: actions/configure-pages@v5
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          VITE_ALLOW_INDEXING: ${{ contains(steps.pages.outputs.base_url, 'namtap.com') }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist

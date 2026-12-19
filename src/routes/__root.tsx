@@ -4,7 +4,7 @@ import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { ConsentBanner } from "@/components/site/ConsentBanner";
 import { AppLink } from "@/components/site/AppLink";
-import { buildHeadTags, headFor } from "@/lib/seo";
+import { buildHeadTags } from "@/lib/seo";
 
 const button = "inline-flex min-h-11 items-center justify-center rounded-md px-5 text-sm font-semibold";
 
@@ -61,7 +61,6 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => headFor("/"),
   component: () => <Shell><Outlet /></Shell>,
   notFoundComponent: () => <NotFoundComponent />,
   errorComponent: ErrorComponent,
