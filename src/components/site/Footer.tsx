@@ -1,13 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { Mail, Phone, MapPin, Linkedin, Twitter, Github } from "lucide-react";
-import logo from "@/assets/namtap-logo.webp.asset.json";
+import logo from "@/assets/namtap-logo-dark.png.asset.json";
 
 export function Footer() {
   return (
     <footer className="bg-hero text-white mt-24">
       <div className="container-x py-16 grid gap-10 md:grid-cols-4">
         <div className="md:col-span-2 max-w-md">
-          <Link to="/" aria-label="Namtap Consultancy Inc. home" className="inline-flex max-w-full rounded-lg bg-brand-surface px-4 py-3">
+          <Link to="/" aria-label="Namtap Consultancy Inc. home" className="inline-flex max-w-full">
             <img src={logo.url} alt="Namtap Consultancy Inc." width={1368} height={302} loading="lazy" className="h-auto w-64" />
           </Link>
           <p className="mt-4 text-white/70 text-sm leading-relaxed">

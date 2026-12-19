@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Menu, X } from "lucide-react";
-import logo from "@/assets/namtap-logo.webp.asset.json";
+import logo from "@/assets/namtap-logo-transparent.png.asset.json";
 
 const nav = [
   { to: "/", label: "Home" },
