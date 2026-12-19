@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Menu, X, Zap } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import logo from "@/assets/namtap-logo.webp.asset.json";
 
 const nav = [
   { to: "/", label: "Home" },
@@ -30,11 +31,8 @@ export function Header() {
       }`}
     >
       <div className="container-x flex h-16 items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 font-display font-bold text-lg">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-hero text-white shadow-elegant">
-            <Zap className="h-5 w-5" />
-          </span>
-          <span>Namtap<span className="text-gradient"> Consultancy</span></span>
+        <Link to="/" aria-label="Namtap Consultancy Inc. home" className="flex shrink-0 items-center">
+          <img src={logo.url} alt="Namtap Consultancy Inc." width={1368} height={302} className="h-auto w-44 sm:w-48 lg:w-56" />
         </Link>
         <nav className="hidden md:flex items-center gap-1">
           {nav.map((n) => (

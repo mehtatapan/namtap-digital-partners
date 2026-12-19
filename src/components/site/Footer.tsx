@@ -1,17 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { Zap, Mail, Phone, MapPin, Linkedin, Twitter, Github } from "lucide-react";
+import { Mail, Phone, MapPin, Linkedin, Twitter, Github } from "lucide-react";
+import logo from "@/assets/namtap-logo.webp.asset.json";
 
 export function Footer() {
   return (
     <footer className="bg-hero text-white mt-24">
       <div className="container-x py-16 grid gap-10 md:grid-cols-4">
         <div className="md:col-span-2 max-w-md">
-          <div className="flex items-center gap-2 font-display font-bold text-xl">
-            <span className="grid h-9 w-9 place-items-center rounded-lg glass">
-              <Zap className="h-5 w-5" />
-            </span>
-            Namtap Consultancy Inc.
-          </div>
+          <Link to="/" aria-label="Namtap Consultancy Inc. home" className="inline-flex max-w-full rounded-lg bg-brand-surface px-4 py-3">
+            <img src={logo.url} alt="Namtap Consultancy Inc." width={1368} height={302} loading="lazy" className="h-auto w-64" />
+          </Link>
           <p className="mt-4 text-white/70 text-sm leading-relaxed">
             Your modern technology partner for software development, automation, AI, SEO and digital transformation.
           </p>
