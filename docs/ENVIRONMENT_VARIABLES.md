@@ -21,3 +21,12 @@ For external previews, use a separate test project and leave GA4 empty. Existing
 Future server-only secrets include RESEND_API_KEY, EMAIL_FROM, LEAD_NOTIFICATION_EMAIL, TURNSTILE_SECRET_KEY and NOTIFICATION_JOB_SECRET, only when the matching integration is implemented. None of these integrations is configured by this document. Never place private credentials in VITE variables, source files or chat.
 
 The tracked `.env` inspected during preparation contains public connection variables, not a service-role key or database password. This is not a full historical secret audit. If a private credential has ever been committed, revoke/rotate it at its provider; deleting a current file does not remove Git history.
+
+## Vercel's Supabase connection
+
+When the Supabase project is connected through Vercel's integration, Vercel supplies the public
+values under its own names (such as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`).
+`vite.config.ts` maps those to the `VITE_SUPABASE_*` names during a Vercel build, so no manual copies
+are needed. Explicit `VITE_SUPABASE_*` variables in Vercel still take priority. If neither is present
+the Vercel build stops rather than silently using the values in the committed `.env`. The build log
+prints `Vercel build: using backend <host>` so the target can be confirmed. Secret keys are never mapped.

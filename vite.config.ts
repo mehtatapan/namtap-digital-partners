@@ -8,6 +8,36 @@ import { TanStackRouterVite } from "@tanstack/router-plugin/vite";
 // sub-folder (GitHub project pages) sets BASE_PATH, e.g. "/namtap-digital-partners/".
 const normalise = (value: string) => `/${value.replace(/^\/+|\/+$/g, "")}/`.replace("//", "/");
 
+// On Vercel, the Supabase integration provides the project's public values under its own
+// names (for example NEXT_PUBLIC_SUPABASE_URL), not the VITE_ names this app reads. Without
+// this mapping the committed .env wins and the hosted site talks to the wrong backend.
+// Only public values are mapped; service-role and other secrets are never read here.
+const firstSet = (...names: string[]) =>
+  names.map((name) => process.env[name]?.trim()).find((value) => value);
+
+if (process.env.VERCEL) {
+  const url = firstSet("VITE_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL");
+  const key = firstSet(
+    "VITE_SUPABASE_PUBLISHABLE_KEY",
+    "VITE_SUPABASE_ANON_KEY",
+    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+    "SUPABASE_PUBLISHABLE_KEY",
+    "SUPABASE_ANON_KEY",
+  );
+  if (!url || !key) {
+    throw new Error(
+      "Vercel build stopped: no public Supabase URL and key were found. Add VITE_SUPABASE_URL " +
+        "and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel's environment variables, then redeploy.",
+    );
+  }
+  process.env.VITE_SUPABASE_URL = url.replace(/\/+$/, "");
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = key;
+  process.env.VITE_SUPABASE_PROJECT_ID =
+    firstSet("VITE_SUPABASE_PROJECT_ID") ?? new URL(url).hostname.split(".")[0];
+  console.log(`Vercel build: using backend ${new URL(url).hostname}`);
+}
+
 export default defineConfig(({ isSsrBuild }) => ({
   base: normalise(process.env.BASE_PATH?.trim() || "/"),
   plugins: [
