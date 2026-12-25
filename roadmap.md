@@ -11,7 +11,7 @@
 ## Still to do, in order
 1. Staff area at /admin to view, filter, update and export enquiries (tables and access rules already exist).
 2. Detail pages for individual case studies and articles (`case-studies.$slug`, `insights.$slug`), needed before the first one is published.
-3. Automated SEO checks (`scripts/seo-check.mjs`) and a unit test for the enquiry rules; add both to the GitHub workflow.
+3. Automated SEO and enquiry validation checks added and passing; broaden tests for CRM security, analytics and external deployment as those modules are implemented.
 4. Documents: implementation report, owner checklist, keyword map, 30-article content backlog, monthly AI-visibility review.
 5. Performance: shrink the main script (currently about 443 kB), check mobile, accessibility and Core Web Vitals; remove unused components.
 6. Location pages (Canada, Ontario, Toronto) once service areas are confirmed.
@@ -22,3 +22,13 @@
 - Pointing namtap.com at the hosting.
 - Business address, official social profile links, founder biography, approved case studies and testimonials.
 - Confirmation of prices ($1,500 websites, $750/month SEO, $85/hour) and legal review of the privacy policy and terms.
+
+## Production platform specification (40 sections)
+- Done: Vercel static hosting configuration and setup documents; public HTML/validation checks pass and run in a separate GitHub quality workflow. No hosted deployment verification yet.
+- Owner confirmed: separate production Supabase project created, not connected; staff profiles required, permissions separate.
+- Next: verify the external project and reconcile fresh-install versus upgrade migration paths without modifying managed migration history.
+- Next: staff authentication with profiles, invitation-only access, password reset and administrator MFA.
+- Next: scoped CRM permissions, lead idempotency and notifications; then consent-based analytics, CRM modules and reports.
+- Waiting: external project connection and owner-approved cutover; email provider/domain credentials; hosted Vercel checks.
+- Preserve the outstanding public-content and growth work above.
+- Open quality issue: existing repository lint fails (formatting errors and four route hook-naming errors); this preparation phase does not claim a clean lint run.

@@ -1,0 +1,29 @@
+name: Public site checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun run test --maxWorkers=2
+      - run: bun run build
+        env:
+          BASE_PATH: /
+          VITE_SITE_URL: https://namtap.com
+          VITE_ALLOW_INDEXING: "true"
+          VITE_GA_MEASUREMENT_ID: ""
+      - run: bun run seo:check
