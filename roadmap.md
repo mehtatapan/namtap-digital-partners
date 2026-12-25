@@ -26,7 +26,7 @@
 ## Production platform specification (40 sections)
 - Done: Vercel static hosting configuration and setup documents; public HTML/validation checks pass and run in a separate GitHub quality workflow. No hosted deployment verification yet.
 - Owner confirmed: separate production Supabase project created, not connected; staff profiles required, permissions separate.
-- Next: verify the external project and reconcile fresh-install versus upgrade migration paths without modifying managed migration history.
+- Done: fresh-install script for the empty external project (`docs/supabase/fresh-install.sql`), tested on a throwaway database. Waiting: owner runs it, adds the `submit-lead` function and sets the Vercel variables.
 - Next: staff authentication with profiles, invitation-only access, password reset and administrator MFA.
 - Next: scoped CRM permissions, lead idempotency and notifications; then consent-based analytics, CRM modules and reports.
 - Waiting: external project connection and owner-approved cutover; email provider/domain credentials; hosted Vercel checks.

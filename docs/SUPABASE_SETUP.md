@@ -1,6 +1,6 @@
 # External production database preparation
 
-Status: the owner has created a Namtap-owned Supabase project but has not connected it. No external schema, users, data or functions have been modified or verified.
+Status: the owner has created a Namtap-owned Supabase project, confirmed completely empty and not connected. No external schema, users, data or functions have been modified or verified from this repository.
 
 ## Two environments, no silent switch
 
@@ -24,3 +24,17 @@ The baseline's sales access is broad: sales staff can read and update all leads.
 - Backups, retention, restore rehearsal and schema/types consistency checks.
 
 Do not run destructive resets. Existing enquiries and user accounts require a separate, reviewed migration/export decision; no data transfer has been performed.
+
+## Fresh install on the empty project
+
+`docs/supabase/fresh-install.sql` is the baseline wrapped in one transaction, for an empty project only. It was run against a throwaway local Postgres (stub `auth` schema and roles): install succeeds, three tables with row-level security and five policies exist, visitors are denied, signed-in non-staff see no leads, an admin sees them, and a second run fails on the first statement without changing data. It has not been run against the owner's project.
+
+Owner steps:
+
+1. SQL Editor: paste and run `docs/supabase/fresh-install.sql`.
+2. Edge Functions: create a function named exactly `submit-lead` with the contents of `supabase/functions/submit-lead/index.ts`, with JWT verification turned off (the form sends the publishable key, not a user token; the function validates input itself).
+3. Authentication: add the first staff user, then grant the admin role with the commented statement at the end of the script.
+4. Vercel: set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_SUPABASE_PROJECT_ID` to the new project's values and redeploy.
+5. Submit one test enquiry on the Vercel site and confirm the row in `leads`.
+
+Staff profiles, assigned-lead permissions, CRM and analytics tables are not in this script; they ship later as an upgrade script applied to both environments.
