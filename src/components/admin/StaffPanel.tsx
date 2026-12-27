@@ -68,7 +68,7 @@ export function StaffPanel({ userId }: { userId: string }) {
           <Input id="invite-email" name="email" type="email" required maxLength={255} autoComplete="off" />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="invite-role">Role</Label>
+          <Label htmlFor="invite-role" className="block">Role</Label>
           <select id="invite-role" name="role" defaultValue="sales" className={selectClass}>
             {roleOptions.map((r) => (<option key={r.value} value={r.value}>{r.label}</option>))}
           </select>

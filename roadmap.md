@@ -9,7 +9,6 @@
 - GitHub workflow builds with the right address and sub-folder.
 
 ## Still to do, in order
-1. Staff area at /admin to view, filter, update and export enquiries (tables and access rules already exist).
 2. Detail pages for individual case studies and articles (`case-studies.$slug`, `insights.$slug`), needed before the first one is published.
 3. Automated SEO and enquiry validation checks added and passing; broaden tests for CRM security, analytics and external deployment as those modules are implemented.
 4. Documents: implementation report, owner checklist, keyword map, 30-article content backlog, monthly AI-visibility review.
@@ -34,5 +33,7 @@
 - Open quality issue: existing repository lint fails (formatting errors and four route hook-naming errors); this preparation phase does not claim a clean lint run.
 
 ## Staff area (27 Dec 2026)
-- In progress: /admin/ staff sign-in, password reset, enquiry list, detail, notes, status, assignment, spreadsheet export, staff profiles.
-- Requested: namtapconsultancyinc@gmail.com as the first administrator; administrators invite other people by email and set their role.
+- Done and checked in the preview with a temporary test staff member: /admin/ sign-in, refusal without a role, enquiry list with search and filters, detail, status changes with history, assignment, notes, spreadsheet export, staff profiles, staff list.
+- Done, not exercised end to end: sending an invitation email, the invitation/password-reset link flow, changing or removing another person's role.
+- Waiting on the owner (production Supabase project): run `docs/supabase/upgrade-001-staff-area.sql`, create the `manage-staff` function (Verify JWT off), invite namtapconsultancyinc@gmail.com under Authentication > Users, add https://namtap.com/admin/ to the allowed redirect addresses.
+- Still to do: administrator two-step sign-in, limiting sales staff to their assigned enquiries, email notification of new enquiries (needs a sending domain), duplicate-enquiry protection, consent-based analytics and reports, companies/contacts/tasks/campaigns, audit log, case-study and article detail pages, content backlog, lint clean-up.

@@ -165,7 +165,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
             <Button type="submit" variant="secondary"><Search className="h-4 w-4" aria-hidden="true" /> Search</Button>
           </form>
           <div className="space-y-1.5">
-            <Label htmlFor="lead-status">Status</Label>
+            <Label htmlFor="lead-status" className="block">Status</Label>
             <select id="lead-status" className={selectClass} value={filters.status}
               onChange={(e) => { setPage(0); setFilters((f) => ({ ...f, status: e.target.value })); }}>
               <option value="all">All statuses</option>

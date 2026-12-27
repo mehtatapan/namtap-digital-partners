@@ -38,3 +38,13 @@ Owner steps:
 5. Submit one test enquiry on the Vercel site and confirm the row in `leads`.
 
 Staff profiles, assigned-lead permissions, CRM and analytics tables are not in this script; they ship later as an upgrade script applied to both environments.
+
+## Upgrade 001: staff area
+
+1. Authentication > Users > Add user > Send invitation: `namtapconsultancyinc@gmail.com`.
+2. SQL Editor: run `docs/supabase/upgrade-001-staff-area.sql`. The result line says whether the administrator role was granted. It is safe to run again.
+3. Edge Functions > Deploy a new function > Via Editor: name it exactly `manage-staff`, paste `supabase/functions/manage-staff/index.ts`, and turn Verify JWT off (the function checks the caller itself). No secrets are needed.
+4. Authentication > URL Configuration: set Site URL to `https://namtap.com/admin/` and add `https://namtap.com/admin/` to Redirect URLs, so invitation and password-reset links open the staff area.
+5. Open the invitation email, choose a password, and sign in at `https://namtap.com/admin/`. Further staff are invited from the Staff section there.
+
+The script was tested on a throwaway database (fresh install, then the upgrade three times). It has not been run against the production project from here.
