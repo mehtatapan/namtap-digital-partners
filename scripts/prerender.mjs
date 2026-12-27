@@ -34,6 +34,13 @@ for (const p of app.pages) {
 const notFound = await app.render("/this-page-does-not-exist/");
 await write(join(dist, "404.html"), page(notFound.head, notFound.html));
 
+// Private staff area: an empty, non-indexable shell so the address opens on static hosting.
+// Nothing is rendered into it at build time; the browser loads the staff app after sign-in.
+await write(
+  join(dist, "admin", "index.html"),
+  page('<title data-pr>Staff area | Namtap Consultancy Inc.</title><meta data-pr name="robots" content="noindex, nofollow">', ""),
+);
+
 // Old addresses keep working and point search engines at the new page.
 for (const r of app.redirects) {
   const to = app.canonical(r.to);

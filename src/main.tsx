@@ -7,8 +7,11 @@ import { captureAttribution } from "./lib/attribution";
 import { initAnalytics } from "./lib/analytics";
 import "./styles.css";
 
-captureAttribution();
-initAnalytics();
+// The private staff area is never tracked.
+if (!/\/admin(\/|$)/.test(window.location.pathname)) {
+  captureAttribution();
+  initAnalytics();
+}
 
 const { router, queryClient } = createAppRouter();
 const root = document.getElementById("root")!;

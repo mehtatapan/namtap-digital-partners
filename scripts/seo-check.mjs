@@ -21,6 +21,16 @@ let publicCount = 0;
 for (const file of files) {
   const doc = new JSDOM(await readFile(file, "utf8")).window.document;
   if (doc.querySelector('meta[http-equiv="refresh"]')) continue;
+  if (file.includes("/admin/")) {
+    // The staff area may only ship as an empty, non-indexable shell.
+    assert.equal(doc.querySelector("#root")?.innerHTML.trim(), "", "Private admin pages must never be pre-rendered");
+    assert(
+      (doc.querySelector('meta[name="robots"]')?.content ?? "").includes("noindex"),
+      "Admin shell must be noindex",
+    );
+    assert(!doc.querySelector('link[rel="canonical"]'), "Admin shell must not declare a canonical address");
+    continue;
+  }
   assert.equal(doc.querySelectorAll("h1").length, 1, `${file}: expected one H1`);
   const title = doc.querySelector("title")?.textContent?.trim();
   assert(title, `${file}: missing title`);

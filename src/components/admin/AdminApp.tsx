@@ -1,0 +1,162 @@
+import { useEffect, useState, type FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { asset, site } from "@/config/site";
+import { canOpenEnquiries } from "@/lib/admin/leads";
+import { Workspace } from "./Workspace";
+
+function Frame({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-muted px-4 py-12">
+      <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-card">
+        <img src={asset(site.logo)} alt={site.legalName} width={684} height={151} className="h-auto w-40" />
+        <h1 className="mt-6 text-2xl font-bold">{title}</h1>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SignIn() {
+  const [mode, setMode] = useState<"signin" | "forgot">("signin");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const email = String(data.get("email") ?? "").trim();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    if (mode === "signin") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password: String(data.get("password") ?? "") });
+      if (error) setError("That email or password is not correct.");
+    } else {
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}/admin/`;
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+      if (error) setError("The reset email could not be sent. Please try again in a few minutes.");
+      else setNotice("If that address belongs to a staff account, a reset link is on its way.");
+    }
+    setBusy(false);
+  }
+
+  return (
+    <Frame title={mode === "signin" ? "Staff sign in" : "Reset your password"}>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {mode === "signin" ? "For Namtap staff only. Accounts are created by an administrator." : "Enter your staff email and we will send you a link to choose a new password."}
+      </p>
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" name="email" type="email" autoComplete="username" required />
+        </div>
+        {mode === "signin" && (
+          <div className="space-y-1.5">
+            <Label htmlFor="password">Password</Label>
+            <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          </div>
+        )}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {notice && <p role="status" className="text-sm text-foreground">{notice}</p>}
+        <Button type="submit" disabled={busy} className="w-full">
+          {busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Send reset link"}
+        </Button>
+      </form>
+      <button type="button" onClick={() => { setMode(mode === "signin" ? "forgot" : "signin"); setError(""); setNotice(""); }}
+        className="mt-4 text-sm font-medium text-primary underline">
+        {mode === "signin" ? "Forgot your password?" : "Back to sign in"}
+      </button>
+    </Frame>
+  );
+}
+
+function NewPassword({ onDone }: { onDone: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const password = String(data.get("password") ?? "");
+    if (password.length < 12) return setError("Please use at least 12 characters.");
+    if (password !== String(data.get("confirm") ?? "")) return setError("The two passwords do not match.");
+    setBusy(true);
+    setError("");
+    const { error } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (error) setError("The password could not be changed. Request a new reset link and try again.");
+    else onDone();
+  }
+  return (
+    <Frame title="Choose a new password">
+      <form onSubmit={onSubmit} className="mt-6 space-y-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="password">New password</Label>
+          <Input id="password" name="password" type="password" autoComplete="new-password" required />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="confirm">Repeat new password</Label>
+          <Input id="confirm" name="confirm" type="password" autoComplete="new-password" required />
+        </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" disabled={busy} className="w-full">{busy ? "Saving…" : "Save password"}</Button>
+      </form>
+    </Frame>
+  );
+}
+
+export function AdminApp() {
+  // undefined = still checking, null = signed out.
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [recovery, setRecovery] = useState(false);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      setSession(next);
+      if (event === "PASSWORD_RECOVERY") setRecovery(true);
+    });
+    supabase.auth.getSession().then(({ data }) => setSession((current) => (current === undefined ? data.session : current)));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const userId = session?.user.id;
+  // Shown-or-hidden only: the database itself refuses enquiry data to anyone without a staff role.
+  const roles = useQuery({
+    queryKey: ["admin", "roles", userId],
+    enabled: Boolean(userId),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", userId!);
+      if (error) throw error;
+      return data.map((r) => r.role as string);
+    },
+  });
+
+  if (session === undefined) return <Frame title="Staff area"><p className="mt-3 text-sm text-muted-foreground">Checking your sign-in…</p></Frame>;
+  if (!session) return <SignIn />;
+  if (recovery) return <NewPassword onDone={() => setRecovery(false)} />;
+  if (roles.isPending) return <Frame title="Staff area"><p className="mt-3 text-sm text-muted-foreground">Checking your access…</p></Frame>;
+
+  const signOut = () => supabase.auth.signOut();
+  if (roles.isError) {
+    return (
+      <Frame title="Something went wrong">
+        <p role="alert" className="mt-3 text-sm text-muted-foreground">Your access could not be checked. Please try again.</p>
+        <div className="mt-6 flex gap-3"><Button onClick={() => roles.refetch()}>Try again</Button><Button variant="outline" onClick={signOut}>Sign out</Button></div>
+      </Frame>
+    );
+  }
+  if (!canOpenEnquiries(roles.data)) {
+    return (
+      <Frame title="No access yet">
+        <p className="mt-3 text-sm text-muted-foreground">You are signed in as {session.user.email}, but this account has not been given staff access. Ask an administrator to add it.</p>
+        <Button variant="outline" onClick={signOut} className="mt-6">Sign out</Button>
+      </Frame>
+    );
+  }
+  return <Workspace session={session} isAdmin={roles.data.includes("admin")} onSignOut={signOut} />;
+}
