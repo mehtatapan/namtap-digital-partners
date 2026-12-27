@@ -12,6 +12,7 @@ import { asset, site } from "@/config/site";
 import { DEFAULT_TIMEZONE, PAGE_SIZE, cleanSearch, formatDateTime, leadStatuses, leadsToCsv, requestTypeLabel, statusLabel, type Lead } from "@/lib/admin/leads";
 import { LeadDetail } from "./LeadDetail";
 import { StaffPanel } from "./StaffPanel";
+import { Traffic } from "./Traffic";
 import { Communications } from "./Communications";
 
 const selectClass = "h-10 rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring";
@@ -39,7 +40,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState("");
   const [nameSaved, setNameSaved] = useState("");
-  const [view, setView] = useState<"enquiries" | "communications" | "staff">("enquiries");
+  const [view, setView] = useState<"enquiries" | "communications" | "staff" | "analytics">("enquiries");
 
   // Staff names for notes and assignments. If profiles are not set up yet, the workspace still works.
   const profiles = useQuery({
@@ -132,8 +133,8 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
             <span className="rounded-full bg-secondary px-3 py-1 text-xs font-semibold uppercase tracking-wide text-secondary-foreground">Staff area</span>
           </div>
           {(
-            <nav aria-label="Staff area sections" className="flex gap-1">
-              {(isAdmin ? (["enquiries", "communications", "staff"] as const) : (["enquiries"] as const)).map((v) => (
+            <nav aria-label="Staff area sections" className="flex flex-wrap gap-1">
+              {(isAdmin ? (["enquiries", "analytics", "communications", "staff"] as const) : (["enquiries"] as const)).map((v) => (
                 <button key={v} type="button" onClick={() => setView(v)} aria-current={view === v ? "page" : undefined}
                   className="rounded-md px-3 py-2 text-sm font-semibold capitalize text-muted-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-foreground">
                   {v}
@@ -148,6 +149,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
         </div>
       </header>
 
+      {view === "analytics" && isAdmin && <Traffic />}
       {view === "communications" && isAdmin && <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><Communications timeZone={timeZone} /></div>}
       {view === "staff" && isAdmin && <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><StaffPanel userId={userId} /></div>}
       <div className={view === "enquiries" ? "mx-auto max-w-7xl px-4 py-8 sm:px-6" : "hidden"}>

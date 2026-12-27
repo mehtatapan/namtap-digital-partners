@@ -268,6 +268,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      site_report: {
+        Args: { days_back: number }
+        Returns: { page: string; visits: number; views: number; seconds: number; enquiries: number; actions: number }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -76,7 +76,8 @@ export function Footer() {
       <div className="border-t border-white/15">
         <div className="container-x flex flex-col justify-between gap-2 py-5 text-xs text-white/75 md:flex-row md:items-center">
           <p>© {new Date().getFullYear()} {site.legalName} All rights reserved.</p>
-          <ul className="flex gap-5">
+          <ul className="flex flex-wrap gap-5">
+            <li><button type="button" className={linkClass} onClick={() => window.dispatchEvent(new Event("namtap-preferences"))}>Privacy settings</button></li>
             <li><AppLink href="/privacy-policy/" className={linkClass}>Privacy Policy</AppLink></li>
             <li><AppLink href="/terms-of-use/" className={linkClass}>Terms of Use</AppLink></li>
           </ul>
