@@ -58,7 +58,7 @@ In the **external production project**, open Authentication > Email (under Notif
 | Setting | Value |
 | --- | --- |
 | Sender name | Namtap Consultancy Inc. |
-| Sender email | `auth@namtap.com` (suggested sender on the verified domain) |
+| Sender email | `noreply@namtap.com` (used only for sign-in emails: password resets, staff invitations, verification) |
 | Host | `smtp.resend.com` |
 | Port | `465` |
 | Username | `resend` |
@@ -68,6 +68,26 @@ Enter the key directly into the production SMTP password field. Do not paste it 
 
 Save, then review Authentication rate limits and set the hourly email allowance to match staff invitation and recovery volume. Preserve the existing Site URL and both allowed redirect URLs described above. Request one new reset link from `https://namtap.com/admin/`, open only the newest email, choose a password and confirm sign-in. Check Resend's Emails view and the external project's Auth logs if sending fails.
 
-This SMTP setup covers password resets and staff invitations without changing `submit-lead` or `manage-staff`. It does not implement new-enquiry notification emails. Production SMTP saving, real email delivery and password-reset completion remain owner-side verification steps.
+This SMTP setup covers password resets and staff invitations without changing `submit-lead` or `manage-staff`. New-enquiry emails and the shared inboxes are covered by Upgrade 002 below. Production SMTP saving, real email delivery and password-reset completion remain owner-side verification steps.
 
 Reference: https://resend.com/docs/send-with-supabase-smtp
+
+## Upgrade 002: email identities, enquiry emails and shared inboxes
+
+Official identities (defined once in `supabase/functions/_shared/email-identities.ts`, which the website also reads):
+
+| Address | Used for | Reply-To |
+| --- | --- | --- |
+| `sales@namtap.com` | Public contact address, staff alert for each new enquiry, staff mail from the Sales inbox | Staff alert: the enquirer. Staff mail: `sales@namtap.com` |
+| `consultation@namtap.com` | Automatic enquiry confirmation to the visitor, staff mail from the Consultation inbox | Consultation requests: `consultation@namtap.com`. Proposals and questions: `sales@namtap.com` |
+| `noreply@namtap.com` | Sign-in emails only, set as the SMTP sender above | Not monitored; never used by the functions or the staff area |
+
+Steps in the **production project** (the functions use shared files, so paste the single-file copies supplied as `namtap-*-function.ts`, built with `bunx esbuild supabase/functions/<name>/index.ts --bundle --format=esm --platform=neutral '--external:npm:*'`):
+
+1. SQL Editor: run `docs/supabase/upgrade-002-email.sql` (safe to run again).
+2. Edge Functions > Secrets: add `RESEND_API_KEY` with a real key from the Namtap Consultancy Resend account (full access, because reading received mail needs it).
+3. Edge Functions: replace the code of `submit-lead` with `namtap-submit-lead-function.ts`; create `send-email` and `email-inbound` from their files. Verify JWT off for all three (each checks its caller itself: `send-email` requires a signed-in staff member, `email-inbound` requires Resend's signature).
+4. Resend > Webhooks > Add webhook: endpoint `https://<project-ref>.supabase.co/functions/v1/email-inbound`, event `email.received`. Copy its signing secret into Edge Functions > Secrets as `RESEND_WEBHOOK_SECRET`. Without it every incoming notification is refused.
+5. Test: submit an enquiry (the visitor gets a confirmation, `sales@namtap.com` gets the alert, and the alert appears in the Sales inbox at `/admin/` > Communications); send an email to `consultation@namtap.com` from outside and check it appears; reply from the staff area.
+
+Checked in the editor preview only: both enquiry emails were accepted by Resend, a staff reply was sent from `sales@namtap.com`, unsigned incoming notifications and signed-out send requests were refused. Not checked: the Resend webhook delivering real incoming mail, and anything in the production project.

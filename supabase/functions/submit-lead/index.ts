@@ -3,6 +3,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { emailIdentities, enquiryReplyMailbox, sender } from "../_shared/email-identities.ts";
+import { emailConfigured, sendEmail } from "../_shared/resend.ts";
 
 const opt = (max: number) => z.string().trim().max(max).optional().transform((v) => v || null);
 const schema = z.object({
@@ -51,7 +53,6 @@ Deno.serve(async (req) => {
     landing_page: a.landing_page ?? null, referrer: a.referrer ?? null, referrer_domain: a.referrer_domain ?? null,
     utm_source: a.utm_source ?? null, utm_medium: a.utm_medium ?? null, utm_campaign: a.utm_campaign ?? null,
     utm_content: a.utm_content ?? null, utm_term: a.utm_term ?? null,
-    // Owner email notification is sent by a later step once an email domain is set up; until then it stays "pending".
     notification_status: "pending",
   }).select("id").single();
 
@@ -59,5 +60,49 @@ Deno.serve(async (req) => {
     console.error("Lead insert failed:", error.message);
     return json({ ok: false, error: "Could not save your enquiry" }, 500);
   }
+  // The enquiry is saved. Emails are a best effort on top: a sending problem never turns a saved enquiry into an error.
+  try { await sendEnquiryEmails(supabase, d, data.id); } catch (e) { console.error("Enquiry emails failed:", e); }
   return json({ ok: true, id: data.id });
 });
+
+const oneLine = (text: string) => text.replace(/[\r\n]+/g, " ").trim();
+const requestLabel: Record<string, string> = { consultation: "consultation request", proposal: "proposal request", question: "question" };
+
+async function sendEnquiryEmails(supabase: ReturnType<typeof createClient>, d: z.infer<typeof schema>, leadId: string) {
+  if (!emailConfigured()) return; // No email key in this project: the enquiry stays "pending".
+  const label = requestLabel[d.requestType];
+  const replyMailbox = enquiryReplyMailbox(d.requestType);
+  const replyAddress = emailIdentities[replyMailbox].address;
+  const email = d.email.toLowerCase();
+
+  const details = [
+    ["Name", d.fullName], ["Email", email], ["Phone", d.phone], ["Company", d.company], ["Company size", d.companySize],
+    ["Country", d.country], ["Service", d.service], ["Timeline", d.timeline], ["Budget", d.budget],
+    ["Engagement model", d.engagementModel], ["Preferred contact", d.contactMethod],
+  ].filter(([, v]) => v).map(([k, v]) => `${k}: ${oneLine(String(v))}`).join("\n");
+
+  const [internal, confirmation] = await Promise.all([
+    // Staff alert: from sales@, and replying goes straight to the person who enquired.
+    sendEmail({
+      from: sender("sales"), to: Deno.env.get("LEAD_NOTIFICATION_EMAIL") || emailIdentities.sales.address, replyTo: email,
+      subject: `New ${label}: ${oneLine(d.fullName)}`,
+      text: `A new ${label} was submitted on the website.\n\n${details}\n\nMessage:\n${d.message}\n\nOpen the staff area: https://namtap.com/admin/`,
+    }),
+    // Visitor confirmation: from consultation@, with fixed wording only (nothing the visitor typed is repeated back).
+    sendEmail({
+      from: sender("consultation"), to: email, replyTo: replyAddress,
+      subject: "We received your enquiry | Namtap Consultancy Inc.",
+      text: `Hello,\n\nThank you for contacting Namtap Consultancy Inc. We have received your ${label} and will reply using your preferred contact method.\n\nIf you would like to add anything, reply to this email.\n\nNamtap Consultancy Inc.\nhttps://namtap.com`,
+    }),
+  ]);
+
+  await supabase.from("leads").update({ notification_status: internal.id ? "sent" : "failed" }).eq("id", leadId);
+  if (confirmation.id) {
+    const { error } = await supabase.from("email_messages").insert({
+      direction: "outbound", mailbox: replyMailbox, from_address: emailIdentities.consultation.address, reply_to: replyAddress,
+      to_addresses: [email], subject: "We received your enquiry | Namtap Consultancy Inc.", body_text: `Automatic confirmation of a ${label}.`,
+      provider_id: confirmation.id, lead_id: leadId, status: "sent", is_read: true,
+    });
+    if (error) console.error("Recording confirmation failed:", error.message);
+  }
+}

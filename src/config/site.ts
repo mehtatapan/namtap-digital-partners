@@ -3,6 +3,8 @@
  * Leave a value empty until the owner has verified it: empty values are hidden
  * everywhere (pages, footer, structured data) instead of showing placeholders.
  */
+import { emailIdentities } from "../../supabase/functions/_shared/email-identities";
+
 const env = import.meta.env;
 
 /** The production address. A host that serves the site elsewhere (e.g. a GitHub Pages preview) sets VITE_SITE_URL. */
@@ -23,8 +25,10 @@ export const site = {
   logo: "brand/namtap-logo-light.webp",
   logoOnDark: "brand/namtap-logo-dark.webp",
   ogImage: "og-image.jpg",
-  /** Verified contact details. Empty = not shown. */
-  email: "namtapconsultancyinc@gmail.com",
+  /** Verified contact details. Empty = not shown. The public contact address is the sales inbox. */
+  email: emailIdentities.sales.address as string,
+  /** Official company email identities (addresses only, no credentials). */
+  emails: emailIdentities,
   phone: "+1 (905) 325-6696",
   address: { street: "", locality: "", region: "", postalCode: "", country: "Canada", countryCode: "CA" },
   /** Regions the company has confirmed it serves. */

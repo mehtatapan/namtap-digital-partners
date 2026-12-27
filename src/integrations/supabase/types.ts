@@ -14,6 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
+      email_messages: {
+        Row: {
+          body_text: string
+          created_at: string
+          direction: string
+          from_address: string
+          id: string
+          in_reply_to: string | null
+          is_read: boolean
+          lead_id: string | null
+          mailbox: string
+          message_id: string | null
+          provider_id: string | null
+          reply_to: string | null
+          sent_by: string | null
+          status: string
+          subject: string
+          to_addresses: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          body_text?: string
+          created_at?: string
+          direction: string
+          from_address: string
+          id?: string
+          in_reply_to?: string | null
+          is_read?: boolean
+          lead_id?: string | null
+          mailbox: string
+          message_id?: string | null
+          provider_id?: string | null
+          reply_to?: string | null
+          sent_by?: string | null
+          status?: string
+          subject?: string
+          to_addresses?: string[]
+        }
+        Update: {
+          body_text?: string
+          created_at?: string
+          direction?: string
+          from_address?: string
+          id?: string
+          in_reply_to?: string | null
+          is_read?: boolean
+          lead_id?: string | null
+          mailbox?: string
+          message_id?: string | null
+          provider_id?: string | null
+          reply_to?: string | null
+          sent_by?: string | null
+          status?: string
+          subject?: string
+          to_addresses?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_messages_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_notes: {
         Row: {
           author_id: string

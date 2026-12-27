@@ -17,7 +17,6 @@
 7. IndexNow, Search Console and Bing verification once namtap.com is live.
 
 ## Waiting on the owner
-- An email domain set up for sending, so new enquiries trigger an email to namtapconsultancyinc@gmail.com.
 - Pointing namtap.com at the hosting.
 - Business address, official social profile links, founder biography, approved case studies and testimonials.
 - Confirmation of prices ($1,500 websites, $750/month SEO, $85/hour) and legal review of the privacy policy and terms.
@@ -38,4 +37,11 @@
 - Done and checked in the preview with a temporary test staff member: /admin/ sign-in, refusal without a role, enquiry list with search and filters, detail, status changes with history, assignment, notes, spreadsheet export, staff profiles, staff list.
 - Done, not exercised end to end: sending an invitation email, the invitation/password-reset link flow, changing or removing another person's role.
 - Waiting on the owner (production Supabase project): run `docs/supabase/upgrade-001-staff-area.sql`, create the `manage-staff` function (Verify JWT off), invite namtapconsultancyinc@gmail.com under Authentication > Users, add https://namtap.com/admin/ to the allowed redirect addresses.
-- Still to do: administrator two-step sign-in, limiting sales staff to their assigned enquiries, email notification of new enquiries (needs a sending domain), duplicate-enquiry protection, consent-based analytics and reports, companies/contacts/tasks/campaigns, audit log, case-study and article detail pages, content backlog, lint clean-up.
+- Still to do: administrator two-step sign-in, limiting sales staff to their assigned enquiries, duplicate-enquiry protection, consent-based analytics and reports, companies/contacts/tasks/campaigns, audit log, case-study and article detail pages, content backlog, lint clean-up.
+
+## Email identities and shared inboxes (27 Dec 2026)
+- Done: only sales@, consultation@ and noreply@namtap.com exist, defined once in `supabase/functions/_shared/email-identities.ts`; the public site shows sales@namtap.com instead of the Gmail address.
+- Done and checked in the preview: enquiry alert (from sales@, reply goes to the enquirer) and visitor confirmation (from consultation@), Communications section with Sales and Consultation inboxes, reading, replying and new messages; noreply@ is sign-in only.
+- Waiting on the owner (production Supabase project): run `docs/supabase/upgrade-002-email.sql`, add `RESEND_API_KEY` and `RESEND_WEBHOOK_SECRET`, update `submit-lead`, create `send-email` and `email-inbound`, add the Resend `email.received` webhook, set the SMTP sender to noreply@namtap.com. Steps in `docs/SUPABASE_SETUP.md`.
+- Not checked: real incoming mail through the Resend webhook; anything in production.
+- Later: attachments, meeting confirmations (no booking feature yet), linking messages inside each enquiry's detail view.
