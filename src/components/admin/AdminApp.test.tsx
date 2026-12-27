@@ -67,4 +67,24 @@ describe("password recovery", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
     await waitFor(() => expect(mocks.resetPasswordForEmail).toHaveBeenCalledWith("test@example.com", { redirectTo: `${window.location.origin}/reset-password/` }));
   });
+  it.each([
+    ["sending limit", { code: "over_email_send_rate_limit", status: 429 }],
+    ["email delivery", { status: 500 }],
+    ["network rejection", null],
+  ])("does not report an email sent after %s and allows another attempt", async (_, error) => {
+    mocks.session = null;
+    if (error) mocks.resetPasswordForEmail.mockResolvedValueOnce({ error });
+    else mocks.resetPasswordForEmail.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    openReset();
+    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "test@example.com" } });
+    const button = screen.getByRole("button", { name: "Send reset link" });
+    fireEvent.click(button);
+    await waitFor(() => expect(mocks.resetPasswordForEmail).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(screen.queryByRole("status")).toBeNull();
+    mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
+    fireEvent.click(button);
+    expect(await screen.findByRole("status")).toBeVisible();
+    expect(mocks.resetPasswordForEmail).toHaveBeenCalledTimes(2);
+  });
 });

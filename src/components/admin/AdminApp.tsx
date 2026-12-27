@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { asset, site } from "@/config/site";
 import { canOpenEnquiries } from "@/lib/admin/leads";
+import { resetEmailError } from "@/lib/admin/reset-errors";
 import { Workspace } from "./Workspace";
 
 function Frame({ title, children }: { title: string; children: React.ReactNode }) {
@@ -39,9 +40,13 @@ function SignIn({ resetLinkExpired = false }: { resetLinkExpired?: boolean }) {
       if (error) setError("That email or password is not correct.");
     } else {
       const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}/reset-password/`;
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-      if (error) setError("The reset email could not be sent. Please try again in a few minutes.");
-      else setNotice("If that address belongs to a staff account, a reset link is on its way.");
+      try {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+        if (error) setError(resetEmailError(error));
+        else setNotice("If that address belongs to a staff account, a reset link is on its way.");
+      } catch {
+        setError(resetEmailError({ name: "AuthRetryableFetchError" }));
+      }
     }
     setBusy(false);
   }
