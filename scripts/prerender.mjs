@@ -40,6 +40,10 @@ await write(
   join(dist, "admin", "index.html"),
   page('<title data-pr>Staff area | Namtap Consultancy Inc.</title><meta data-pr name="robots" content="noindex, nofollow">', ""),
 );
+await write(
+  join(dist, "reset-password", "index.html"),
+  page('<title data-pr>Reset password | Namtap Consultancy Inc.</title><meta data-pr name="robots" content="noindex, nofollow">', ""),
+);
 
 // Old addresses keep working and point search engines at the new page.
 for (const r of app.redirects) {

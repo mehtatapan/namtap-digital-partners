@@ -5,10 +5,16 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createAppRouter } from "./router";
 import { captureAttribution } from "./lib/attribution";
 import { initAnalytics } from "./lib/analytics";
+import { authLandingUrl } from "./lib/admin/auth-links";
 import "./styles.css";
 
+// Handle legacy email links (including links falling back to the homepage)
+// before loading the staff chunk and its auth client.
+const authLanding = authLandingUrl(window.location.href, import.meta.env.BASE_URL);
+if (authLanding) window.location.replace(authLanding);
+
 // The private staff area is never tracked.
-if (!/\/admin(\/|$)/.test(window.location.pathname)) {
+if (!authLanding && !/\/(admin|reset-password)(\/|$)/.test(window.location.pathname)) {
   captureAttribution();
   initAnalytics();
 }
@@ -18,7 +24,7 @@ const root = document.getElementById("root")!;
 
 // Pages are pre-rendered at build time. Load the route first so the live app
 // replaces the static HTML in one step, then let the router own the <head>.
-router.load().finally(() => {
+if (!authLanding) router.load().finally(() => {
   document.head.querySelectorAll("[data-pr]").forEach((el) => el.remove());
   ReactDOM.createRoot(root).render(
     <React.StrictMode>

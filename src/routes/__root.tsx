@@ -10,7 +10,7 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-md px-5
 
 function Shell({ children }: { children: React.ReactNode }) {
   // The private staff area has its own layout: no public navigation, footer or analytics banner.
-  const isAdmin = useRouterState({ select: (s) => /\/admin(\/|$)/.test(s.location.pathname) });
+  const isAdmin = useRouterState({ select: (s) => /\/(admin|reset-password)(\/|$)/.test(s.location.pathname) });
   if (isAdmin) return <>{typeof document !== "undefined" && <HeadContent />}<main id="main">{children}</main></>;
   return (
     <>

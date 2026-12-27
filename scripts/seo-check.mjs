@@ -21,7 +21,7 @@ let publicCount = 0;
 for (const file of files) {
   const doc = new JSDOM(await readFile(file, "utf8")).window.document;
   if (doc.querySelector('meta[http-equiv="refresh"]')) continue;
-  if (file.includes("/admin/")) {
+  if (file.includes("/admin/") || file.includes("/reset-password/")) {
     // The staff area may only ship as an empty, non-indexable shell.
     assert.equal(doc.querySelector("#root")?.innerHTML.trim(), "", "Private admin pages must never be pre-rendered");
     assert(

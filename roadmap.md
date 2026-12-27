@@ -33,6 +33,7 @@
 - Open quality issue: existing repository lint fails (formatting errors and four route hook-naming errors); this preparation phase does not claim a clean lint run.
 
 ## Staff area (27 Dec 2026)
+- Password-reset correction: dedicated non-indexable /reset-password/ page, legacy email-link handling before auth initializes, expired-link recovery and visible save confirmation. Owner must allow the reset URL in external production auth settings and redeploy; real email-link verification remains pending.
 - Done and checked in the preview with a temporary test staff member: /admin/ sign-in, refusal without a role, enquiry list with search and filters, detail, status changes with history, assignment, notes, spreadsheet export, staff profiles, staff list.
 - Done, not exercised end to end: sending an invitation email, the invitation/password-reset link flow, changing or removing another person's role.
 - Waiting on the owner (production Supabase project): run `docs/supabase/upgrade-001-staff-area.sql`, create the `manage-staff` function (Verify JWT off), invite namtapconsultancyinc@gmail.com under Authentication > Users, add https://namtap.com/admin/ to the allowed redirect addresses.

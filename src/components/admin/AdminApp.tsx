@@ -21,10 +21,10 @@ function Frame({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function SignIn() {
-  const [mode, setMode] = useState<"signin" | "forgot">("signin");
+function SignIn({ resetLinkExpired = false }: { resetLinkExpired?: boolean }) {
+  const [mode, setMode] = useState<"signin" | "forgot">(resetLinkExpired ? "forgot" : "signin");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(resetLinkExpired ? "This reset link is invalid or has expired. Request a new link below and open the newest email." : "");
   const [notice, setNotice] = useState("");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -38,7 +38,7 @@ function SignIn() {
       const { error } = await supabase.auth.signInWithPassword({ email, password: String(data.get("password") ?? "") });
       if (error) setError("That email or password is not correct.");
     } else {
-      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}/admin/`;
+      const redirectTo = `${window.location.origin}${import.meta.env.BASE_URL.replace(/\/+$/, "")}/reset-password/`;
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       if (error) setError("The reset email could not be sent. Please try again in a few minutes.");
       else setNotice("If that address belongs to a staff account, a reset link is on its way.");
@@ -112,12 +112,13 @@ function NewPassword({ onDone }: { onDone: () => void }) {
 
 // Invitation and password-reset emails open this page with a marker in the address.
 // Read it once, before the sign-in library tidies the address bar.
-const arrivedFromEmailLink = typeof window !== "undefined" && /[#&?]type=(invite|recovery)\b/.test(window.location.hash + window.location.search);
+const arrivedFromEmailLink = typeof window !== "undefined" && (new URLSearchParams(window.location.search).get("flow") === "invite" || /[#&?]type=(invite|recovery)\b/.test(window.location.hash + window.location.search));
 
-export function AdminApp() {
+export function AdminApp({ resetPassword = false }: { resetPassword?: boolean }) {
   // undefined = still checking, null = signed out.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [recovery, setRecovery] = useState(arrivedFromEmailLink);
+  const [recovery, setRecovery] = useState(resetPassword || arrivedFromEmailLink);
+  const [passwordSaved, setPasswordSaved] = useState(false);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
@@ -141,8 +142,9 @@ export function AdminApp() {
   });
 
   if (session === undefined) return <Frame title="Staff area"><p className="mt-3 text-sm text-muted-foreground">Checking your sign-in…</p></Frame>;
-  if (!session) return <SignIn />;
-  if (recovery) return <NewPassword onDone={() => setRecovery(false)} />;
+  if (passwordSaved) return <Frame title="Password changed"><p role="status" className="mt-3">Your new password has been saved.</p><Button className="mt-6" onClick={() => window.location.assign(`${import.meta.env.BASE_URL.replace(/\/+$/, "")}/admin/`)}>Continue to staff area</Button></Frame>;
+  if (!session) return <SignIn resetLinkExpired={recovery} />;
+  if (recovery) return <NewPassword onDone={() => { setRecovery(false); setPasswordSaved(true); }} />;
   if (roles.isPending) return <Frame title="Staff area"><p className="mt-3 text-sm text-muted-foreground">Checking your access…</p></Frame>;
 
   const signOut = () => supabase.auth.signOut();

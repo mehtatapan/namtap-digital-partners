@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as TermsOfUseRouteImport } from './routes/terms-of-use'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as EngagementModelsRouteImport } from './routes/engagement-models'
@@ -31,6 +32,11 @@ import { Route as IndustriesSlugRouteImport } from './routes/industries.$slug'
 const TermsOfUseRoute = TermsOfUseRouteImport.update({
   id: '/terms-of-use',
   path: '/terms-of-use',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/engagement-models': typeof EngagementModelsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms-of-use': typeof TermsOfUseRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/engagement-models': typeof EngagementModelsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms-of-use': typeof TermsOfUseRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/engagement-models': typeof EngagementModelsRoute
   '/portfolio': typeof PortfolioRoute
   '/privacy-policy': typeof PrivacyPolicyRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/terms-of-use': typeof TermsOfUseRoute
   '/industries/$slug': typeof IndustriesSlugRoute
   '/services/$slug': typeof ServicesSlugRoute
@@ -189,6 +198,7 @@ export interface FileRouteTypes {
     | '/engagement-models'
     | '/portfolio'
     | '/privacy-policy'
+    | '/reset-password'
     | '/terms-of-use'
     | '/industries/$slug'
     | '/services/$slug'
@@ -209,6 +219,7 @@ export interface FileRouteTypes {
     | '/engagement-models'
     | '/portfolio'
     | '/privacy-policy'
+    | '/reset-password'
     | '/terms-of-use'
     | '/industries/$slug'
     | '/services/$slug'
@@ -229,6 +240,7 @@ export interface FileRouteTypes {
     | '/engagement-models'
     | '/portfolio'
     | '/privacy-policy'
+    | '/reset-password'
     | '/terms-of-use'
     | '/industries/$slug'
     | '/services/$slug'
@@ -250,6 +262,7 @@ export interface RootRouteChildren {
   EngagementModelsRoute: typeof EngagementModelsRoute
   PortfolioRoute: typeof PortfolioRoute
   PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TermsOfUseRoute: typeof TermsOfUseRoute
   IndustriesSlugRoute: typeof IndustriesSlugRoute
   ServicesSlugRoute: typeof ServicesSlugRoute
@@ -271,6 +284,13 @@ declare module '@tanstack/react-router' {
       path: '/terms-of-use'
       fullPath: '/terms-of-use'
       preLoaderRoute: typeof TermsOfUseRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy-policy': {
@@ -402,6 +422,7 @@ const rootRouteChildren: RootRouteChildren = {
   EngagementModelsRoute: EngagementModelsRoute,
   PortfolioRoute: PortfolioRoute,
   PrivacyPolicyRoute: PrivacyPolicyRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TermsOfUseRoute: TermsOfUseRoute,
   IndustriesSlugRoute: IndustriesSlugRoute,
   ServicesSlugRoute: ServicesSlugRoute,
