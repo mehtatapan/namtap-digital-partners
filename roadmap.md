@@ -32,3 +32,7 @@
 - Waiting: external project connection and owner-approved cutover; email provider/domain credentials; hosted Vercel checks.
 - Preserve the outstanding public-content and growth work above.
 - Open quality issue: existing repository lint fails (formatting errors and four route hook-naming errors); this preparation phase does not claim a clean lint run.
+
+## Staff area (27 Dec 2026)
+- In progress: /admin/ staff sign-in, password reset, enquiry list, detail, notes, status, assignment, spreadsheet export, staff profiles.
+- Requested: namtapconsultancyinc@gmail.com as the first administrator; administrators invite other people by email and set their role.

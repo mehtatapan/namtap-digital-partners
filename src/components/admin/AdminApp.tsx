@@ -110,10 +110,14 @@ function NewPassword({ onDone }: { onDone: () => void }) {
   );
 }
 
+// Invitation and password-reset emails open this page with a marker in the address.
+// Read it once, before the sign-in library tidies the address bar.
+const arrivedFromEmailLink = typeof window !== "undefined" && /[#&?]type=(invite|recovery)\b/.test(window.location.hash + window.location.search);
+
 export function AdminApp() {
   // undefined = still checking, null = signed out.
   const [session, setSession] = useState<Session | null | undefined>(undefined);
-  const [recovery, setRecovery] = useState(false);
+  const [recovery, setRecovery] = useState(arrivedFromEmailLink);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
