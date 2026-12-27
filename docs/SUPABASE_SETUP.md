@@ -48,3 +48,26 @@ Staff profiles, assigned-lead permissions, CRM and analytics tables are not in t
 5. Open the invitation email, choose a password, and sign in at `https://namtap.com/admin/`. Further staff are invited from the Staff section there.
 
 The script was tested on a throwaway database (fresh install, then the upgrade three times). It has not been run against the production project from here.
+
+## Production authentication emails: Resend SMTP
+
+The owner selected Resend for all Namtap SMTP requirements. The connected account is **Namtap Consultancy**; its `namtap.com` domain was verified with sending enabled on December 27, 2026. Linking the Resend connector here does not configure SMTP in the separate production Supabase project.
+
+In the **external production project**, open Authentication > Email (under Notifications) > SMTP Settings and enable custom SMTP. Enter:
+
+| Setting | Value |
+| --- | --- |
+| Sender name | Namtap Consultancy Inc. |
+| Sender email | `auth@namtap.com` (suggested sender on the verified domain) |
+| Host | `smtp.resend.com` |
+| Port | `465` |
+| Username | `resend` |
+| Password | A real Resend API key from the Namtap Consultancy account |
+
+Enter the key directly into the production SMTP password field. Do not paste it into chat, commit it, use a `VITE_` variable, or use this editor's connector gateway credential as an SMTP password. A sender address on the verified domain is required; the Gmail administrator address is a recipient, not the sender.
+
+Save, then review Authentication rate limits and set the hourly email allowance to match staff invitation and recovery volume. Preserve the existing Site URL and both allowed redirect URLs described above. Request one new reset link from `https://namtap.com/admin/`, open only the newest email, choose a password and confirm sign-in. Check Resend's Emails view and the external project's Auth logs if sending fails.
+
+This SMTP setup covers password resets and staff invitations without changing `submit-lead` or `manage-staff`. It does not implement new-enquiry notification emails. Production SMTP saving, real email delivery and password-reset completion remain owner-side verification steps.
+
+Reference: https://resend.com/docs/send-with-supabase-smtp

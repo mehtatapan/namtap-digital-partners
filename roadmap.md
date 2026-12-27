@@ -33,6 +33,7 @@
 - Open quality issue: existing repository lint fails (formatting errors and four route hook-naming errors); this preparation phase does not claim a clean lint run.
 
 ## Staff area (27 Dec 2026)
+- Resend SMTP: owner selected the Namtap Consultancy account for all SMTP; connector linked and `namtap.com` verified for sending. External production SMTP must still be saved by the owner using a real Resend API key; setup instructions are in `docs/SUPABASE_SETUP.md`. Password-reset logs confirmed email-rate-limit failures; real reset and invitation delivery remain unverified.
 - Password-reset correction: dedicated non-indexable /reset-password/ page, legacy email-link handling before auth initializes, expired-link recovery and visible save confirmation. Owner must allow the reset URL in external production auth settings and redeploy; real email-link verification remains pending.
 - Done and checked in the preview with a temporary test staff member: /admin/ sign-in, refusal without a role, enquiry list with search and filters, detail, status changes with history, assignment, notes, spreadsheet export, staff profiles, staff list.
 - Done, not exercised end to end: sending an invitation email, the invitation/password-reset link flow, changing or removing another person's role.
