@@ -5,7 +5,7 @@ import { PageHero } from "@/components/site/PageHero";
 import { AppLink } from "@/components/site/AppLink";
 import { site } from "@/config/site";
 import { headFor } from "@/lib/seo";
-import { track } from "@/lib/analytics";
+import { analyticsConsent, track } from "@/lib/analytics";
 import { getAttribution } from "@/lib/attribution";
 import { budgetOptions, companySizes, contactMethods, engagementOptions, leadSchema, leadWasSaved, requestTypes, serviceOptions, timelineOptions } from "@/lib/lead";
 
@@ -38,12 +38,18 @@ function ContactPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [serverError, setServerError] = useState("");
   const startedAt = useRef(0);
+  const attempt = useRef({ payload: "", id: "" });
   const statusRef = useRef<HTMLDivElement>(null);
   useEffect(() => { startedAt.current = Date.now(); }, []);
   useEffect(() => { if (status === "sent" || status === "error") statusRef.current?.focus(); }, [status]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (import.meta.env.VITE_PREVIEW_ONLY === "true" || (import.meta.env.VITE_EXTERNAL_CRM === "true" && location.hostname !== "www.namtap.com")) {
+      setStatus("error");
+      setServerError("Preview only. Please use www.namtap.com to submit an enquiry.");
+      return;
+    }
     const data = new FormData(e.currentTarget);
     const values = Object.fromEntries(data) as Record<string, string>;
     const parsed = leadSchema.safeParse({ ...values, consent: data.get("consent") === "on" });
@@ -59,17 +65,19 @@ function ContactPage() {
     setServerError("");
     setStatus("sending");
     try {
+      const payload = JSON.stringify(parsed.data);
+      if (attempt.current.payload !== payload) attempt.current = { payload, id: crypto.randomUUID() };
       const res = await fetch(site.leadEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", apikey: site.publishableKey },
-        body: JSON.stringify({ ...parsed.data, website: values.website ?? "", elapsedMs: Date.now() - startedAt.current, attribution: getAttribution() }),
+        body: JSON.stringify({ ...parsed.data, submissionId: attempt.current.id, analyticsConsent: analyticsConsent() === "granted", website: values.website ?? "", elapsedMs: Date.now() - startedAt.current, attribution: getAttribution() }),
       });
       const body = await res.json().catch(() => ({}));
       // Success is shown only when the database confirms a saved record.
       if (!res.ok || !leadWasSaved(body)) throw new Error(body?.error || "Enquiry was not saved");
       setStatus("sent");
       // Fires only after the enquiry has been saved. No personal details are sent.
-      track("generate_lead", { request_type: parsed.data.requestType, service: parsed.data.service });
+      if (!body.repeated) track("generate_lead", { request_type: parsed.data.requestType, service: parsed.data.service });
     } catch {
       setStatus("error");
       setServerError(`Your message could not be sent. Please try again${site.email ? `, or email us at ${site.email}` : ""}.`);

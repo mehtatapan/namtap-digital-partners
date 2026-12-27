@@ -15,7 +15,16 @@ const normalise = (value: string) => `/${value.replace(/^\/+|\/+$/g, "")}/`.repl
 const firstSet = (...names: string[]) =>
   names.map((name) => process.env[name]?.trim()).find((value) => value);
 
-if (process.env.VERCEL) {
+if (process.env.VERCEL && process.env.VERCEL_ENV !== "production") {
+  // Never inherit Cloud credentials or the production integration on preview builds.
+  process.env.VITE_ALLOW_INDEXING = "false";
+  process.env.VITE_PREVIEW_ONLY = "true";
+  process.env.VITE_SUPABASE_URL = "https://preview.invalid";
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY = "preview-only";
+  process.env.VITE_SUPABASE_PROJECT_ID = "preview";
+} else if (process.env.VERCEL) {
+  process.env.VITE_EXTERNAL_CRM = "true";
+  process.env.VITE_SITE_URL = "https://www.namtap.com";
   const url = firstSet("VITE_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL");
   const key = firstSet(
     "VITE_SUPABASE_PUBLISHABLE_KEY",
@@ -36,6 +45,9 @@ if (process.env.VERCEL) {
       "Vercel build stopped: the backend address points at the editor's preview backend, not the " +
         "production Supabase project. Correct VITE_SUPABASE_URL in Vercel, then redeploy.",
     );
+  }
+  if (url.replace(/\/+$/, "") !== "https://yqdpvjkiecnwcytlpstm.supabase.co" || key.startsWith("sb_secret_")) {
+    throw new Error("Unexpected Namtap production backend or private client key");
   }
   process.env.VITE_SUPABASE_URL = url.replace(/\/+$/, "");
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = key;

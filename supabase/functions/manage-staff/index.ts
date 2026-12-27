@@ -1,3 +1,4 @@
+import { limitedText } from "../_shared/body.ts";
 // Staff management for administrators: list staff, invite a person by email with a role,
 // change a role or remove access. The caller must be signed in and hold the admin role;
 // that is checked here on the server with the caller's own sign-in, never trusted from the browser.
@@ -12,7 +13,7 @@ const Body = z.discriminatedUnion("action", [
     action: z.literal("invite"),
     email: z.string().trim().toLowerCase().email().max(255),
     role: Role,
-    redirectTo: z.string().url().max(300),
+    redirectTo: z.enum(["https://www.namtap.com/admin/", "https://namtap.com/admin/"]),
   }),
   z.object({ action: z.literal("set_role"), userId: z.string().uuid(), role: Role.nullable() }),
 ]);
@@ -31,11 +32,14 @@ Deno.serve(async (req) => {
   const { data: claims, error: claimsError } = await asCaller.auth.getClaims(authHeader.slice(7));
   const callerId = claims?.claims?.sub;
   if (claimsError || !callerId) return json({ ok: false, error: "Please sign in" }, 401);
+  if (claims.claims.aal !== "aal2") return json({ ok: false, error: "Verify your authenticator code first" }, 403);
   const { data: isAdmin, error: roleError } = await asCaller.rpc("has_role", { _user_id: callerId, _role: "admin" });
   if (roleError || isAdmin !== true) return json({ ok: false, error: "Only administrators can manage staff" }, 403);
 
+  const input = await limitedText(req, 32768);
+  if (input === null) return json({ ok: false, error: "Request too large" }, 413);
   let raw: unknown;
-  try { raw = await req.json(); } catch { return json({ ok: false, error: "Invalid request" }, 400); }
+  try { raw = JSON.parse(input); } catch { return json({ ok: false, error: "Invalid request" }, 400); }
   const parsed = Body.safeParse(raw);
   if (!parsed.success) return json({ ok: false, error: "Invalid input", fields: parsed.error.flatten().fieldErrors }, 400);
   const body = parsed.data;
@@ -87,7 +91,7 @@ Deno.serve(async (req) => {
     // Invite: send the invitation email, or reuse the account when that address already has one.
     let userId: string | undefined;
     let invited = false;
-    const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(body.email, { redirectTo: body.redirectTo });
+    const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(body.email, { redirectTo: "https://www.namtap.com/admin/" });
     if (invite?.user) {
       userId = invite.user.id;
       invited = true;

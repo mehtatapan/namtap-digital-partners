@@ -1,7 +1,7 @@
 -- Namtap upgrade 002: shared email inboxes for the staff area (Communications).
 -- Run once in the production project's SQL Editor after upgrade 001. Safe to run again.
 -- Stores messages received at and sent from sales@namtap.com and consultation@namtap.com.
--- Staff (admin or sales) can read messages and mark them read; only server functions can add them.
+-- Administrators with a verified second factor can read messages and mark them read; only server functions can add them.
 
 create table if not exists public.email_messages (
   id uuid primary key default gen_random_uuid(),
@@ -25,7 +25,7 @@ create table if not exists public.email_messages (
 create index if not exists email_messages_mailbox_created_idx on public.email_messages (mailbox, created_at desc, id);
 create index if not exists email_messages_lead_idx on public.email_messages (lead_id);
 
-revoke all on public.email_messages from anon, authenticated;
+revoke all on public.email_messages from public, anon, authenticated;
 grant select on public.email_messages to authenticated;
 grant update (is_read) on public.email_messages to authenticated;
 grant all on public.email_messages to service_role;
@@ -34,8 +34,8 @@ alter table public.email_messages enable row level security;
 
 drop policy if exists "Lead staff read email" on public.email_messages;
 create policy "Lead staff read email" on public.email_messages for select to authenticated
-  using ((select public.is_lead_staff()));
+  using ((select public.has_role(auth.uid(), 'admin') and auth.jwt()->>'aal' = 'aal2'));
 
 drop policy if exists "Lead staff mark email read" on public.email_messages;
 create policy "Lead staff mark email read" on public.email_messages for update to authenticated
-  using ((select public.is_lead_staff())) with check ((select public.is_lead_staff()));
+  using ((select public.has_role(auth.uid(), 'admin') and auth.jwt()->>'aal' = 'aal2')) with check ((select public.has_role(auth.uid(), 'admin') and auth.jwt()->>'aal' = 'aal2'));

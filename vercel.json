@@ -5,7 +5,7 @@
   "buildCommand": "bun run build",
   "outputDirectory": "dist",
   "trailingSlash": true,
-  "redirects": [{ "source": "/portfolio", "destination": "/case-studies/", "permanent": true }],
+  "redirects": [{ "source": "/portfolio/", "destination": "/case-studies/", "permanent": true }, { "source": "/portfolio", "destination": "/case-studies/", "permanent": true }],
   "headers": [
     {
       "source": "/(.*)",

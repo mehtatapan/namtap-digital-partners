@@ -8,7 +8,7 @@ import { emailIdentities } from "../../supabase/functions/_shared/email-identiti
 const env = import.meta.env;
 
 /** The production address. A host that serves the site elsewhere (e.g. a GitHub Pages preview) sets VITE_SITE_URL. */
-export const PRODUCTION_URL = "https://namtap.com";
+export const PRODUCTION_URL = "https://www.namtap.com";
 const url = ((env.VITE_SITE_URL as string | undefined) || PRODUCTION_URL).replace(/\/+$/, "");
 
 export const site = {

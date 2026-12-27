@@ -5,18 +5,20 @@ const key = () => Deno.env.get("RESEND_API_KEY");
 const gatewayKey = () => Deno.env.get("LOVABLE_API_KEY");
 
 async function resend(path: string, init: RequestInit = {}): Promise<{ ok: boolean; status: number; body: any }> {
-  const apiKey = key();
-  if (!apiKey) return { ok: false, status: 0, body: { message: "RESEND_API_KEY is not set" } };
-  const gateway = gatewayKey();
+  const inbound = path.startsWith("/emails/receiving/");
+  const apiKey = inbound ? Deno.env.get("RESEND_INBOUND_API_KEY") : key();
+  if (!apiKey) return { ok: false, status: 0, body: { message: "Email credential is not configured" } };
+  const gateway = inbound ? undefined : gatewayKey();
   const res = await fetch(`${gateway ? "https://connector-gateway.lovable.dev/resend" : "https://api.resend.com"}${path}`, {
     ...init,
+    signal: AbortSignal.timeout(7500),
     headers: {
       "Content-Type": "application/json",
       ...(gateway ? { Authorization: `Bearer ${gateway}`, "X-Connection-Api-Key": apiKey } : { Authorization: `Bearer ${apiKey}` }),
     },
   });
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) console.error(`Resend ${path} failed [${res.status}]: ${JSON.stringify(body)}`);
+  if (!res.ok) console.error("Mail provider error", res.status);
   return { ok: res.ok, status: res.status, body };
 }
 

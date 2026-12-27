@@ -21,7 +21,7 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   );
 }
 
-export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadId: string | null; onClose: () => void; userId: string; names: StaffNames; timeZone: string }) {
+export function LeadDetail({ isAdmin, leadId, onClose, userId, names, timeZone }: { isAdmin: boolean; leadId: string | null; onClose: () => void; userId: string; names: StaffNames; timeZone: string }) {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -35,11 +35,12 @@ export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadI
       return data;
     },
   });
+  const [notePage, setNotePage] = useState(0);
   const notes = useQuery({
-    queryKey: ["admin", "lead-notes", leadId],
+    queryKey: ["admin", "lead-notes", leadId, notePage],
     enabled: Boolean(leadId),
     queryFn: async () => {
-      const { data, error } = await supabase.from("lead_notes").select("*").eq("lead_id", leadId!).order("created_at", { ascending: false }).order("id").limit(200);
+      const { data, error } = await supabase.from("lead_notes").select("*").eq("lead_id", leadId!).order("created_at", { ascending: false }).order("id").range(notePage * 20, notePage * 20 + 20);
       if (error) throw error;
       return data;
     },
@@ -56,6 +57,7 @@ export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadI
     setBusy(true);
     setError("");
     try { await action(); } catch { setError(failure); }
+    setNotePage(0);
     await refresh();
     setBusy(false);
   }
@@ -70,13 +72,13 @@ export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadI
     if (next === previous) return;
     const { error } = await supabase.from("leads").update({ status: next }).eq("id", leadId!).select("id").single();
     if (error) throw error;
-    await addNote("status", `Status changed from ${statusLabel(previous)} to ${statusLabel(next)}.`);
+    if (import.meta.env.VITE_EXTERNAL_CRM !== "true") await addNote("status", `Status changed from ${statusLabel(previous)} to ${statusLabel(next)}.`);
   }, "The status could not be changed.");
 
   const assign = (to: string | null) => change(async () => {
     const { error } = await supabase.from("leads").update({ assigned_to: to }).eq("id", leadId!).select("id").single();
     if (error) throw error;
-    await addNote("assignment", to ? "Took ownership of this enquiry." : "Removed the owner of this enquiry.");
+    if (import.meta.env.VITE_EXTERNAL_CRM !== "true") await addNote("assignment", to ? "Took ownership of this enquiry." : "Removed the owner of this enquiry.");
   }, "The assignment could not be changed.");
 
   function onNote(e: FormEvent<HTMLFormElement>) {
@@ -89,7 +91,7 @@ export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadI
 
   const l = lead.data;
   return (
-    <Sheet open={Boolean(leadId)} onOpenChange={(open) => { if (!open) { setError(""); onClose(); } }}>
+    <Sheet open={Boolean(leadId)} onOpenChange={(open) => { if (!open) { setError(""); setNotePage(0); onClose(); } }}>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
         <SheetHeader>
           <SheetTitle>{l ? l.full_name : "Enquiry"}</SheetTitle>
@@ -116,9 +118,11 @@ export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadI
                 <p className="text-sm font-medium">Owner</p>
                 <div className="flex h-10 items-center gap-3 text-sm">
                   <span>{l.assigned_to ? (names[l.assigned_to] ?? "Staff member") : "Unassigned"}</span>
-                  {l.assigned_to === userId
-                    ? <Button size="sm" variant="outline" disabled={busy} onClick={() => assign(null)}>Release</Button>
-                    : <Button size="sm" variant="outline" disabled={busy} onClick={() => assign(userId)}>Assign to me</Button>}
+                  {isAdmin && <select aria-label="Assign enquiry" className={selectClass} value={l.assigned_to ?? ""} disabled={busy} onChange={(e) => assign(e.target.value || null)}>
+                    <option value="">Unassigned</option>
+                    <option value={userId}>Assign to me</option>
+                    {Object.entries(names).filter(([id]) => id !== userId).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
+                  </select>}
                 </div>
               </div>
             </div>
@@ -159,13 +163,17 @@ export function LeadDetail({ leadId, onClose, userId, names, timeZone }: { leadI
               {notes.isError && <p role="alert" className="mt-3 text-sm text-destructive">Notes could not be loaded.</p>}
               {notes.data?.length === 0 && <p className="mt-3 text-sm text-muted-foreground">No notes yet.</p>}
               <ul className="mt-4 space-y-3">
-                {notes.data?.map((n) => (
+                {notes.data?.slice(0, 20).map((n) => (
                   <li key={n.id} className="rounded-lg border border-border p-3 text-sm">
                     <p className={n.kind === "note" ? "whitespace-pre-wrap" : "text-muted-foreground"}>{n.body}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{names[n.author_id] ?? "Staff member"} · {formatDateTime(n.created_at, timeZone)}</p>
                   </li>
                 ))}
               </ul>
+              <div className="mt-3 flex gap-3">
+                {notePage > 0 && <Button variant="outline" onClick={() => setNotePage(notePage - 1)}>Newer</Button>}
+                {(notes.data?.length ?? 0) > 20 && <Button variant="outline" onClick={() => setNotePage(notePage + 1)}>Older</Button>}
+              </div>
             </section>
           </div>
         )}

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -121,18 +121,20 @@ const arrivedFromEmailLink = typeof window !== "undefined" && (new URLSearchPara
 
 export function AdminApp({ resetPassword = false }: { resetPassword?: boolean }) {
   // undefined = still checking, null = signed out.
+  const cache = useQueryClient();
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [recovery, setRecovery] = useState(resetPassword || arrivedFromEmailLink);
   const [passwordSaved, setPasswordSaved] = useState(false);
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, next) => {
+      if (!next || event === "SIGNED_OUT") cache.removeQueries({ queryKey: ["admin"] });
       setSession(next);
       if (event === "PASSWORD_RECOVERY") setRecovery(true);
     });
     supabase.auth.getSession().then(({ data }) => setSession((current) => (current === undefined ? data.session : current)));
     return () => data.subscription.unsubscribe();
-  }, []);
+  }, [cache]);
 
   const userId = session?.user.id;
   // Shown-or-hidden only: the database itself refuses enquiry data to anyone without a staff role.
@@ -149,7 +151,10 @@ export function AdminApp({ resetPassword = false }: { resetPassword?: boolean })
   if (session === undefined) return <Frame title="Staff area"><p className="mt-3 text-sm text-muted-foreground">Checking your sign-in…</p></Frame>;
   if (passwordSaved) return <Frame title="Password changed"><p role="status" className="mt-3">Your new password has been saved.</p><Button className="mt-6" onClick={() => window.location.assign(`${import.meta.env.BASE_URL.replace(/\/+$/, "")}/admin/`)}>Continue to staff area</Button></Frame>;
   if (!session) return <SignIn resetLinkExpired={recovery} />;
-  if (recovery) return <NewPassword onDone={() => { setRecovery(false); setPasswordSaved(true); }} />;
+  if (recovery) {
+    const form = <NewPassword onDone={() => { setRecovery(false); setPasswordSaved(true); }} />;
+    return import.meta.env.VITE_EXTERNAL_CRM === "true" ? <VerifyStaff key={userId} recovery>{form}</VerifyStaff> : form;
+  }
   if (roles.isPending) return <Frame title="Staff area"><p className="mt-3 text-sm text-muted-foreground">Checking your access…</p></Frame>;
 
   const signOut = () => supabase.auth.signOut();
@@ -169,5 +174,71 @@ export function AdminApp({ resetPassword = false }: { resetPassword?: boolean })
       </Frame>
     );
   }
-  return <Workspace session={session} isAdmin={roles.data.includes("admin")} onSignOut={signOut} />;
+  const workspace = <Workspace session={session} isAdmin={roles.data.includes("admin")} onSignOut={signOut} />;
+  return import.meta.env.VITE_EXTERNAL_CRM === "true" ? <VerifyStaff key={userId}>{workspace}</VerifyStaff> : workspace;
+}
+
+function VerifyStaff({ children, recovery = false }: { children: React.ReactNode; recovery?: boolean }) {
+  const [busy, setBusy] = useState(false);
+  const [factor, setFactor] = useState("");
+  const [qr, setQr] = useState("");
+  const [error, setError] = useState("");
+  const assurance = useQuery({
+    queryKey: ["admin", "assurance", recovery],
+    retry: false,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (error) throw error;
+      if (data.currentLevel === "aal2" || (recovery && data.nextLevel !== "aal2")) return "verified";
+      const factors = await supabase.auth.mfa.listFactors();
+      if (factors.error) throw factors.error;
+      return factors.data.totp[0]?.id ?? "";
+    },
+  });
+  const current = factor || assurance.data;
+  async function enroll() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await supabase.auth.mfa.enroll({ factorType: "totp", issuer: "Namtap", friendlyName: "Namtap " + Date.now() });
+      if (result.error) throw result.error;
+      setFactor(result.data.id);
+      setQr(result.data.totp.qr_code);
+    } catch {
+      setError("Could not start setup. Check that authenticator sign-in is enabled in Supabase.");
+    } finally { setBusy(false); }
+  }
+  async function verify(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!current) return;
+    setError("");
+    setBusy(true);
+    try {
+      const code = String(new FormData(e.currentTarget).get("code") ?? "").trim();
+      const result = await supabase.auth.mfa.challengeAndVerify({ factorId: current, code });
+      if (result.error) throw result.error;
+      await assurance.refetch();
+    } catch {
+      setError("Verification failed. Try the next code in your authenticator.");
+    } finally { setBusy(false); }
+  }
+  if (assurance.data === "verified" && !assurance.isFetching) return <>{children}</>;
+  return <Frame title="Two-step verification">
+    {assurance.isError ? <Button onClick={() => assurance.refetch()}>Retry verification</Button>
+      : assurance.isPending || assurance.isFetching ? <p>Checking your sign-in…</p>
+      : !current ? <>
+        <p className="my-4">Set up an authenticator app to protect customer enquiries. Keep access to your authenticator when changing phones.</p>
+        <Button onClick={enroll} disabled={busy}>Set up authenticator</Button>
+      </> : <form className="mt-4 space-y-3" onSubmit={verify}>
+        {qr && <><p>Scan this code in your authenticator app. Keep it private.</p><img className="mx-auto w-52" src={qr} alt="Authenticator setup QR code" /></>}
+        <Label htmlFor="code">Six-digit authenticator code</Label>
+        <Input id="code" name="code" inputMode="numeric" pattern="[0-9]{6}" autoComplete="one-time-code" required />
+        <Button type="submit" disabled={busy}>Verify</Button>
+      </form>}
+    {error && <p role="alert" className="mt-3">{error}</p>}
+    <p className="mt-4 text-sm">Lost your device? Contact the Namtap Supabase project owner for recovery.</p>
+    <Button variant="outline" className="mt-4" onClick={() => supabase.auth.signOut()}>Sign out</Button>
+  </Frame>;
 }

@@ -46,7 +46,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
     queryKey: ["admin", "profiles"],
     queryFn: async () => {
       const { data, error } = await supabase.from("profiles").select("id, display_name, timezone");
-      if (error) return [];
+      if (error) throw error;
       return data;
     },
   });
@@ -82,6 +82,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
   }
 
   async function exportCsv() {
+    if (!isAdmin) return;
     setExporting(true);
     setExportError("");
     try {
@@ -90,7 +91,12 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
         const { data, error } = await leadQuery(filters, userId).range(from, from + 499);
         if (error) throw error;
         all.push(...data);
-        if (data.length === 0 || all.length >= 20000) break;
+        if (all.length > 20000) {
+          setExportError("More than 20,000 matches. Narrow the filters before exporting.");
+          setExporting(false);
+          return;
+        }
+        if (data.length === 0) break;
         from += data.length;
       }
       // The byte-order mark makes spreadsheet apps read accented names correctly.
@@ -127,7 +133,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
           </div>
           {(
             <nav aria-label="Staff area sections" className="flex gap-1">
-              {(isAdmin ? (["enquiries", "communications", "staff"] as const) : (["enquiries", "communications"] as const)).map((v) => (
+              {(isAdmin ? (["enquiries", "communications", "staff"] as const) : (["enquiries"] as const)).map((v) => (
                 <button key={v} type="button" onClick={() => setView(v)} aria-current={view === v ? "page" : undefined}
                   className="rounded-md px-3 py-2 text-sm font-semibold capitalize text-muted-foreground aria-[current=page]:bg-secondary aria-[current=page]:text-foreground">
                   {v}
@@ -142,7 +148,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
         </div>
       </header>
 
-      {view === "communications" && <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><Communications timeZone={timeZone} /></div>}
+      {view === "communications" && isAdmin && <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><Communications timeZone={timeZone} /></div>}
       {view === "staff" && isAdmin && <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><StaffPanel userId={userId} /></div>}
       <div className={view === "enquiries" ? "mx-auto max-w-7xl px-4 py-8 sm:px-6" : "hidden"}>
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -152,10 +158,11 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
               {leads.isPending ? "Loading…" : `${total} ${total === 1 ? "enquiry" : "enquiries"} match`} · times shown in {timeZone}
             </p>
           </div>
-          <Button variant="outline" onClick={exportCsv} disabled={exporting || total === 0}>
+          {isAdmin && <Button variant="outline" onClick={exportCsv} disabled={exporting || total === 0}>
             <Download className="h-4 w-4" aria-hidden="true" /> {exporting ? "Preparing…" : "Export to spreadsheet"}
-          </Button>
+          </Button>}
         </div>
+        {profiles.isError && <p role="alert">Could not load staff profiles.</p>}
         {exportError && <p role="alert" className="mt-2 text-sm text-destructive">{exportError}</p>}
 
         <div className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
@@ -242,7 +249,7 @@ export function Workspace({ session, isAdmin, onSignOut }: { session: Session; i
         </form>
       </div>
 
-      <LeadDetail leadId={openId} onClose={() => setOpenId(null)} userId={userId} names={names} timeZone={timeZone} />
+      <LeadDetail isAdmin={isAdmin} leadId={openId} onClose={() => setOpenId(null)} userId={userId} names={names} timeZone={timeZone} />
     </div>
   );
 }

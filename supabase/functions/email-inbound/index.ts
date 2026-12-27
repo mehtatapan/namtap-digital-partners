@@ -1,3 +1,4 @@
+import { limitedText } from "../_shared/body.ts";
 // Receives Resend's "email received" notifications and files mail sent to sales@ or consultation@
 // into the staff area's shared inboxes. Only correctly signed requests are accepted.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -16,19 +17,21 @@ const htmlToText = (html: string) =>
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false, error: "Method not allowed" }, 405);
-  const raw = await req.text();
+  const raw = await limitedText(req, 262144);
+  if (raw === null) return json({ ok: false, error: "Request too large" }, 413);
   const signed = await verifyWebhook(Deno.env.get("RESEND_WEBHOOK_SECRET"), {
     id: req.headers.get("svix-id"), timestamp: req.headers.get("svix-timestamp"), signature: req.headers.get("svix-signature"),
   }, raw);
   if (!signed) return json({ ok: false, error: "Invalid signature" }, 401);
 
-  let event: any;
+  let event: { type?: string; data?: Record<string, unknown> };
   try { event = JSON.parse(raw); } catch { return json({ ok: false, error: "Invalid request" }, 400); }
   const emailId = event?.data?.email_id;
   if (event?.type !== "email.received" || typeof emailId !== "string") return json({ ok: true, ignored: true });
 
-  const summary = event.data;
-  const mailbox = mailboxFor([...list(summary.to), ...list(summary.cc), ...list(summary.received_for)]);
+  const summary = event.data!;
+  const envelope = list(summary.received_for);
+  const mailbox = mailboxFor(envelope.length ? envelope : [...list(summary.to), ...list(summary.cc)]);
   // Mail for any other address (including noreply@) is not customer correspondence and is not stored.
   if (!mailbox) return json({ ok: true, ignored: true });
 

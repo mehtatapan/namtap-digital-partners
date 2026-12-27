@@ -13,6 +13,11 @@ import "./styles.css";
 const authLanding = authLandingUrl(window.location.href, import.meta.env.BASE_URL);
 if (authLanding) window.location.replace(authLanding);
 
+const privatePath = /^\/(admin|reset-password)(\/|$)/i.test(window.location.pathname);
+const blockedPreview = privatePath && (import.meta.env.VITE_PREVIEW_ONLY === "true" ||
+  (import.meta.env.VITE_EXTERNAL_CRM === "true" && location.hostname !== "www.namtap.com"));
+if (blockedPreview) document.getElementById("root")!.textContent = "Staff access is available on www.namtap.com only.";
+
 // The private staff area is never tracked.
 if (!authLanding && !/\/(admin|reset-password)(\/|$)/.test(window.location.pathname)) {
   captureAttribution();
@@ -24,7 +29,7 @@ const root = document.getElementById("root")!;
 
 // Pages are pre-rendered at build time. Load the route first so the live app
 // replaces the static HTML in one step, then let the router own the <head>.
-if (!authLanding) router.load().finally(() => {
+if (!authLanding && !blockedPreview) router.load().finally(() => {
   document.head.querySelectorAll("[data-pr]").forEach((el) => el.remove());
   ReactDOM.createRoot(root).render(
     <React.StrictMode>
