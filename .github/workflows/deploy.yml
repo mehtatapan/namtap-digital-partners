@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Retired: namtap.com is served by Vercel. This no longer runs on every push, because a build
+# made here would not use the production Supabase project. Kept for manual use only.
 on:
-  push:
-    branches: ["main"]
   workflow_dispatch:
 
 permissions:

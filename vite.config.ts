@@ -31,6 +31,12 @@ if (process.env.VERCEL) {
         "and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel's environment variables, then redeploy.",
     );
   }
+  if (/(^|\.)lovable\.(cloud|app|dev)$/.test(new URL(url).hostname)) {
+    throw new Error(
+      "Vercel build stopped: the backend address points at the editor's preview backend, not the " +
+        "production Supabase project. Correct VITE_SUPABASE_URL in Vercel, then redeploy.",
+    );
+  }
   process.env.VITE_SUPABASE_URL = url.replace(/\/+$/, "");
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY = key;
   process.env.VITE_SUPABASE_PROJECT_ID =

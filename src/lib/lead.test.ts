@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leadSchema } from "./lead";
+import { leadSchema, leadWasSaved } from "./lead";
 
 const enquiry = {
   requestType: "consultation",
@@ -34,5 +34,19 @@ describe("enquiry validation", () => {
   });
   it("rejects unsupported request types", () => {
     expect(leadSchema.safeParse({ ...enquiry, requestType: "meeting" }).success).toBe(false);
+  });
+});
+
+describe("enquiry save confirmation", () => {
+  it("counts as saved only when the server returns the saved record id", () => {
+    expect(leadWasSaved({ ok: true, id: "bb83c62b-748d-4e2d-b7e0-ae5307b4dc3f" })).toBe(true);
+  });
+  it("is not saved when the server says ok without a record id", () => {
+    expect(leadWasSaved({ ok: true })).toBe(false);
+  });
+  it("is not saved on an error or an empty reply", () => {
+    expect(leadWasSaved({ ok: false, error: "Could not save your enquiry" })).toBe(false);
+    expect(leadWasSaved({})).toBe(false);
+    expect(leadWasSaved(null)).toBe(false);
   });
 });

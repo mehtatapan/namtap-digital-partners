@@ -7,7 +7,7 @@ import { site } from "@/config/site";
 import { headFor } from "@/lib/seo";
 import { track } from "@/lib/analytics";
 import { getAttribution } from "@/lib/attribution";
-import { budgetOptions, companySizes, contactMethods, engagementOptions, leadSchema, requestTypes, serviceOptions, timelineOptions } from "@/lib/lead";
+import { budgetOptions, companySizes, contactMethods, engagementOptions, leadSchema, leadWasSaved, requestTypes, serviceOptions, timelineOptions } from "@/lib/lead";
 
 export const Route = createFileRoute("/contact")({
   validateSearch: (s: Record<string, unknown>): { type?: string } => (typeof s.type === "string" ? { type: s.type } : {}),
@@ -65,7 +65,8 @@ function ContactPage() {
         body: JSON.stringify({ ...parsed.data, website: values.website ?? "", elapsedMs: Date.now() - startedAt.current, attribution: getAttribution() }),
       });
       const body = await res.json().catch(() => ({}));
-      if (!res.ok || body.ok !== true) throw new Error(body.error || "Request failed");
+      // Success is shown only when the database confirms a saved record.
+      if (!res.ok || !leadWasSaved(body)) throw new Error(body?.error || "Enquiry was not saved");
       setStatus("sent");
       // Fires only after the enquiry has been saved. No personal details are sent.
       track("generate_lead", { request_type: parsed.data.requestType, service: parsed.data.service });

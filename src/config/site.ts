@@ -38,7 +38,7 @@ export const site = {
   analytics: { ga4MeasurementId: (env.VITE_GA_MEASUREMENT_ID as string | undefined) ?? "" },
   /** Non-production builds set VITE_ALLOW_INDEXING=false so they stay out of search results. */
   allowIndexing: env.VITE_ALLOW_INDEXING !== "false",
-  /** Lead endpoint (Lovable Cloud function). */
+  /** Enquiry endpoint: the submit-lead function of the connected Supabase project. */
   leadEndpoint: `${env.VITE_SUPABASE_URL}/functions/v1/submit-lead`,
   publishableKey: env.VITE_SUPABASE_PUBLISHABLE_KEY as string,
 };

@@ -1,6 +1,6 @@
 -- Namtap Consultancy Inc. — fresh install for an EMPTY Supabase project.
 -- Run once in the project's SQL Editor. It creates the enquiry tables, staff roles and access rules
--- that the website's contact form needs. It is the same structure the Lovable preview uses today.
+-- that the website's contact form needs.
 -- Do NOT run it on a project that already contains these tables: it stops with an error and changes nothing.
 -- Not included yet: staff profiles, lead assignment rules, CRM and analytics tables (added later as an upgrade script).
 

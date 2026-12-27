@@ -37,3 +37,9 @@ export const leadSchema = z.object({
 });
 
 export type LeadInput = z.infer<typeof leadSchema>;
+
+/** True only when the server confirms the enquiry was stored: it must return the saved record's id. */
+export function leadWasSaved(body: unknown): boolean {
+  const b = body as { ok?: unknown; id?: unknown } | null;
+  return Boolean(b && b.ok === true && typeof b.id === "string" && b.id.length > 0);
+}
