@@ -136,6 +136,7 @@ export function LeadDetail({ isAdmin, leadId, onClose, userId, names, timeZone }
             <section>
               <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Details</h3>
               <dl className="mt-2 divide-y divide-border">
+                {isAdmin && <Row label="Internal email alert" value={l.notification_status} />}
                 <Row label="Company" value={l.company} /><Row label="Company size" value={l.company_size} />
                 <Row label="Country" value={l.country} /><Row label="Service" value={l.service} />
                 <Row label="Budget" value={l.budget} /><Row label="Timeline" value={l.timeline} />

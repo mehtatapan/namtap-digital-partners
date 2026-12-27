@@ -63,10 +63,12 @@ Deno.serve(async (req) => {
       const { data: roles, error } = await admin.from("user_roles").select("user_id, role").order("created_at");
       if (error) throw new Error(error.message);
       const ids = [...new Set(roles.map((r) => r.user_id as string))];
-      const { data: profiles } = await admin.from("profiles").select("id, display_name").in("id", ids);
+      const { data: profiles, error: profileError } = await admin.from("profiles").select("id, display_name").in("id", ids);
+      if (profileError) throw new Error("Could not load staff profiles");
       const staff = [];
       for (const id of ids) {
-        const { data } = await admin.auth.admin.getUserById(id);
+        const { data, error: accountError } = await admin.auth.admin.getUserById(id);
+        if (accountError) throw new Error("Could not load staff account");
         staff.push({
           userId: id,
           email: data?.user?.email ?? "",
@@ -75,7 +77,13 @@ Deno.serve(async (req) => {
           pending: !data?.user?.last_sign_in_at,
         });
       }
-      return json({ ok: true, staff });
+      // Only report whether each server credential is present. Never return keys or fragments.
+      const mail = {
+        RESEND_API_KEY: Boolean(Deno.env.get("RESEND_API_KEY")?.trim()),
+        RESEND_INBOUND_API_KEY: Boolean(Deno.env.get("RESEND_INBOUND_API_KEY")?.trim()),
+        RESEND_WEBHOOK_SECRET: Boolean(Deno.env.get("RESEND_WEBHOOK_SECRET")?.trim()),
+      };
+      return json({ ok: true, staff, mail });
     }
 
     if (body.action === "set_role") {
@@ -96,14 +104,16 @@ Deno.serve(async (req) => {
       userId = invite.user.id;
       invited = true;
     } else {
+      // Never interpret a mail failure as authorization to attach staff access
+      // to an unconfirmed account with a matching address.
       for (let page = 1; page <= 20 && !userId; page++) {
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 200 });
         if (error) throw new Error(error.message);
-        userId = data.users.find((u) => u.email?.toLowerCase() === body.email)?.id;
+        userId = data.users.find((u) => u.email_confirmed_at && u.email?.toLowerCase() === body.email)?.id;
         if (data.users.length < 200) break;
       }
       if (!userId) {
-        console.error("Invite failed:", inviteError?.message);
+        console.error("Invite failed:", inviteError?.status);
         return json({ ok: false, error: "The invitation email could not be sent. Please try again in a few minutes." }, 502);
       }
     }

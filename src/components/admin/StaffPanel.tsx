@@ -32,7 +32,7 @@ export function StaffPanel({ userId }: { userId: string }) {
 
   const staff = useQuery({
     queryKey: ["admin", "staff"],
-    queryFn: async () => (await manageStaff<{ staff: StaffMember[] }>({ action: "list" })).staff,
+    queryFn: async () => manageStaff<{ staff: StaffMember[]; mail?: Record<string, boolean> }>({ action: "list" }),
   });
 
   async function run(body: Record<string, unknown>, success: string) {
@@ -60,7 +60,23 @@ export function StaffPanel({ userId }: { userId: string }) {
   return (
     <div>
       <h1 className="text-2xl font-bold">Staff</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Only people listed here can open the staff area. There is no public sign-up.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Administrators manage staff, inboxes and analytics. Sales staff can work only on enquiries assigned to them.</p>
+
+      {staff.data?.mail && (
+        <section className="mt-6 rounded-xl border bg-card p-4">
+          <h2 className="font-semibold">Email setup</h2>
+          <p className="mt-1 text-sm text-muted-foreground">These checks show which Supabase secrets are present. Delivery and inbound webhooks need a separate test.</p>
+          <dl className="my-3 space-y-2 text-sm">
+            {Object.entries(staff.data.mail).map(([name,present]) => (
+              <div key={name} className="flex flex-wrap justify-between gap-2">
+                <dt className="break-all font-mono">{name}</dt>
+                <dd className={present ? "font-medium" : "font-semibold text-destructive"}>{present ? "Present" : "Missing"}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button variant="outline" size="sm" disabled={staff.isFetching} onClick={() => staff.refetch()}>Check again</Button>
+        </section>
+      )}
 
       <form onSubmit={onInvite} className="mt-6 flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
         <div className="min-w-64 flex-1 space-y-1.5">
@@ -89,7 +105,7 @@ export function StaffPanel({ userId }: { userId: string }) {
           <Table>
             <TableHeader><TableRow><TableHead>Person</TableHead><TableHead>Role</TableHead><TableHead className="text-right">Access</TableHead></TableRow></TableHeader>
             <TableBody>
-              {staff.data.map((m) => {
+              {staff.data.staff.map((m) => {
                 const role = m.roles.includes("admin") ? "admin" : m.roles.includes("sales") ? "sales" : "";
                 const self = m.userId === userId;
                 return (

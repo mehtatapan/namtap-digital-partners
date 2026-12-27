@@ -54,3 +54,20 @@ it("keeps the server allowlist in sync with published pages", () => {
   const allowed = JSON.parse(source.match(/const pages = new Set\((\[[\s\S]*?\])\);/)![1]);
   expect(allowed.sort()).toEqual(pages.filter(p => p.kind !== "private").map(p => p.path).sort());
 });
+
+it("counts foreground seconds only and stops immediately when consent is withdrawn", () => {
+  const visibility = vi.spyOn(document,"visibilityState","get").mockReturnValue("visible");
+  try {
+    setAnalyticsConsent("granted");
+    vi.advanceTimersByTime(12000);
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(60000);
+    expect(events().filter(e => e.metric === "seconds").map(e => e.amount)).toEqual([12]);
+    visibility.mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    setAnalyticsConsent("denied");
+    vi.advanceTimersByTime(60000);
+    expect(events()).toHaveLength(3);
+  } finally { visibility.mockRestore(); }
+});
